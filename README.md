@@ -8,6 +8,19 @@ Zero-dependency **Gemini Live API** PCM16 audio → **3D / 2.5D Avatar Lip-Sync*
 
 Extracted from [EduMind-AI-Virtual-Teacher](https://github.com/abubokkor-cse/EduMind-AI-Virtual-Teacher).
 
+## Why `gemini-live-lipsync`?
+
+Most real-time AI avatar stacks require extra cloud streaming or video-avatar platforms on top of your LLM API — adding monthly plans, per-minute fees, concurrency caps, and extra server-side latency:
+
+- **Cloud transport / agent hosting** (e.g., LiveKit Cloud, Pipecat Cloud) — adds per-minute session & hosting plans once you pass small free tiers.
+- **Cloud video-avatar APIs** (e.g., HeyGen LiveAvatar, Tavus CVI, Simli, D-ID) — adds extra monthly subscriptions and per-minute video rendering charges.
+
+**`gemini-live-lipsync` removes those middleman layers completely:**
+
+- **\$0 extra platform fees** — runs 100% client-side in the browser directly on Gemini Live API's native 24 kHz PCM16 audio stream. You only pay for Gemini itself.
+- **No external toolkit lock-in** — works straight with raw WebSockets or `@google/genai`, with any WebGL / 3D / 2.5D avatar renderer.
+- **Ultra-low latency** — no server-side video encoding/decoding round-trip; visemes update in milliseconds directly from audio frames.
+
 ## Features
 
 - **Zero dependencies** — pure ES module with bundled TypeScript declarations (`.d.ts`), works in browsers and Node.js 18+.

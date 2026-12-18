@@ -1,0 +1,54 @@
+{
+  "name": "gemini-live-lipsync",
+  "version": "1.0.0",
+  "description": "Zero-dependency Gemini Live API PCM16 audio to 3D avatar lip-sync bridge (ARKit/Oculus visemes, TalkingHead & Three.js compatible)",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    }
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [
+    "gemini",
+    "gemini-live",
+    "google-genai",
+    "lipsync",
+    "lip-sync",
+    "viseme",
+    "avatar",
+    "3d-avatar",
+    "arkit",
+    "threejs",
+    "talkinghead",
+    "pcm16",
+    "voice-ai"
+  ],
+  "author": "Md. Abu Bokkor <101681450+codewithabubokkor@users.noreply.github.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/abubokkor-cse/gemini-live-lipsync.git"
+  },
+  "bugs": {
+    "url": "https://github.com/abubokkor-cse/gemini-live-lipsync/issues"
+  },
+  "homepage": "https://github.com/abubokkor-cse/gemini-live-lipsync#readme",
+  "publishConfig": {
+    "access": "public"
+  }
+}

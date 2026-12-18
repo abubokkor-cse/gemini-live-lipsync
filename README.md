@@ -1,0 +1,104 @@
+# gemini-live-lipsync
+
+Zero-dependency **Gemini Live API** PCM16 audio → **3D Avatar Lip-Sync** bridge for **Three.js**, **Ready Player Me**, **TalkingHead**, and custom WebGL morph-target renderers.
+
+Extracted from [EduMind-AI-Virtual-Teacher](https://github.com/abubokkor-cse/EduMind-AI-Virtual-Teacher).
+
+## Features
+
+- **Zero dependencies** — pure ES module with bundled TypeScript declarations (`.d.ts`), works in browsers and Node.js 18+.
+- **Direct Gemini Live API support** — feed raw `ArrayBuffer` / `Uint8Array` chunks (`pushPcm16`) or base64 PCM16 strings (`pushBase64Pcm16`) straight from `serverContent.modelTurn.parts[].inlineData.data`.
+- **Real-time ARKit / Oculus viseme weights** — computes smoothed RMS loudness + zero-crossing rate (vowel vs. fricative balance) into `{ mouthOpen, jawOpen, viseme_sil, viseme_aa, viseme_O, viseme_E }`.
+- **Race-safe streaming lifecycle**:
+  - Buffers chunks arriving while `avatar.streamStart()` initializes.
+  - Handles **user barge-in (`interrupt()`)** mid-startup without leaking stale buffered audio.
+  - Handles **short utterances** where `endTurn()` arrives before `avatar.streamStart()` finishes resolving.
+  - Recovers cleanly if `avatar.streamStart()` rejects.
+
+## Install
+
+```bash
+npm install gemini-live-lipsync
+```
+
+## Quick Start (Three.js / Ready Player Me / Custom Avatar)
+
+```js
+import { GeminiLiveLipSyncBridge } from 'gemini-live-lipsync';
+
+const bridge = new GeminiLiveLipSyncBridge({
+  sampleRate: 24000,
+  smoothing: 0.3,
+  gain: 4,
+  onVisemeFrame(weights) {
+    // Apply ARKit / Oculus blendshapes directly to your 3D mesh morph targets
+    const dict = headMesh.morphTargetDictionary;
+    const infl = headMesh.morphTargetInfluences;
+    for (const [name, value] of Object.entries(weights)) {
+      if (name in dict) {
+        infl[dict[name]] = value;
+      }
+    }
+  },
+});
+
+// Inside your Gemini Live WebSocket / @google/genai Live callback:
+function onGeminiLiveMessage(message) {
+  const serverContent = message.serverContent;
+  if (!serverContent) return;
+
+  if (serverContent.interrupted) {
+    bridge.interrupt();
+    return;
+  }
+
+  for (const part of serverContent.modelTurn?.parts ?? []) {
+    if (part.inlineData?.data) {
+      bridge.pushBase64Pcm16(part.inlineData.data);
+    }
+  }
+
+  if (serverContent.turnComplete) {
+    bridge.endTurn();
+  }
+}
+```
+
+## Quick Start (TalkingHead Adapter)
+
+```js
+import { GeminiLiveLipSyncBridge } from 'gemini-live-lipsync';
+
+const bridge = new GeminiLiveLipSyncBridge({
+  sampleRate: 24000,
+  lipsyncLang: 'en',
+  avatar: talkingHeadInstance, // implements streamStart, streamAudio, streamNotifyEnd, streamInterrupt
+});
+
+await bridge.pushPcm16(pcm16Uint8Array);
+bridge.endTurn();
+```
+
+## API
+
+- `new GeminiLiveLipSyncBridge(options?)`
+  - `sampleRate?: number` (default `24000`)
+  - `lipsyncLang?: string` (default `'en'`)
+  - `smoothing?: number` (default `0.3`, clamped to `[0, 1]`)
+  - `gain?: number` (default `4`, must be `>= 0`)
+  - `avatar?: AvatarStreamAdapter | null`
+  - `onVisemeFrame?: (weights: VisemeWeights, amplitude: number) => void`
+- `bridge.pushBase64Pcm16(base64Chunk): Promise<void>`
+- `bridge.pushPcm16(pcmChunk): Promise<void>`
+- `bridge.endTurn(): void`
+- `bridge.interrupt(): void`
+- Low-level pure helpers:
+  - `base64ToUint8Array(base64)`
+  - `pcm16ToFloat32(pcmInput)`
+  - `computeRmsAmplitude(samples, gain?)`
+  - `computeZeroCrossingRate(samples)`
+  - `mapAmplitudeToVisemes(amplitude, zeroCrossingRate?)`
+
+## License
+
+MIT © Md. Abu Bokkor

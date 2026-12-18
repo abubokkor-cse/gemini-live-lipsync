@@ -1,6 +1,10 @@
 # gemini-live-lipsync
 
-Zero-dependency **Gemini Live API** PCM16 audio → **3D Avatar Lip-Sync** bridge for **Three.js**, **Ready Player Me**, **TalkingHead**, and custom WebGL morph-target renderers.
+[![npm version](https://img.shields.io/npm/v/gemini-live-lipsync)](https://www.npmjs.com/package/gemini-live-lipsync)
+[![license](https://img.shields.io/npm/l/gemini-live-lipsync)](https://github.com/abubokkor-cse/gemini-live-lipsync/blob/main/LICENSE)
+[![zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)](https://www.npmjs.com/package/gemini-live-lipsync)
+
+Zero-dependency **Gemini Live API** PCM16 audio → **3D / 2.5D Avatar Lip-Sync** bridge for **Three.js**, **Ready Player Me**, **TalkingHead**, **LivLiv Player (`@livliv-dev/player`)**, and custom WebGL morph-target renderers.
 
 Extracted from [EduMind-AI-Virtual-Teacher](https://github.com/abubokkor-cse/EduMind-AI-Virtual-Teacher).
 

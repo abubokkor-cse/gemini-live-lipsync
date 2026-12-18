@@ -57,6 +57,24 @@ See the full runnable browser studio demo in [`examples/livliv-demo.html`](examp
 
 ---
 
+## Build With AI (1-Prompt Setup for Claude, Gemini, or Codex)
+
+Copy and paste this prompt into **Claude Code**, **Gemini**, **Codex**, or **Cursor** to generate a complete custom talking AI assistant in your project automatically:
+
+```text
+Install `gemini-live-lipsync` and `@livliv-dev/player` and build a complete browser-based real-time talking AI assistant page/component for my project:
+
+1. Load a 2.5D avatar using `Player` from `@livliv-dev/player` (default to `https://livliv-dev.github.io/player/characters/v05.livliv` or my custom `.livliv` / `.vrm` file) and attach `createLivLivDriver()` from `gemini-live-lipsync` via `player.use(livliv.driver)`.
+2. Initialize `createGeminiLiveAssistant({ systemInstruction, voiceName, onVisemeFrame: livliv.onVisemeFrame, onStateChange })` from `gemini-live-lipsync` — do NOT use LiveKit, HeyGen, Tavus, or Simli, and do NOT write custom WebSocket/Web Audio boilerplate.
+3. Add a clean UI with:
+   - A Gemini API key input (or my backend `wsUrl` proxy) with a link to get a free key at https://aistudio.google.com/apikey
+   - Connect / Disconnect button, text prompt input + Send button, live two-way microphone Talk/Mute button (`startMic()` / `stopMic()`), and an instant barge-in Stop button (`interrupt()`)
+   - Live status indicator (idle / connecting / connected / speaking / listening)
+4. Customize the assistant's `systemInstruction` for my use case: [DESCRIBE YOUR ASSISTANT HERE, e.g. "a friendly English tutor" or "a customer support guide for my SaaS"].
+```
+
+---
+
 ## Using Other Avatar Engines
 
 <details>

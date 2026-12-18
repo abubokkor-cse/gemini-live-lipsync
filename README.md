@@ -60,7 +60,7 @@ assistant.sendText('Hello! Introduce yourself in one sentence.');
 Copy and paste this prompt into **Claude Code**, **Gemini**, **Codex**, or **Cursor** to generate a complete custom talking AI assistant in your project automatically — using **whatever avatar you prefer**:
 
 ```text
-Install `gemini-live-lipsync` and build a complete browser-based real-time talking AI assistant page/component for my project:
+Run `npm i gemini-live-lipsync` and build a complete browser-based real-time talking AI assistant page/component for my project:
 
 1. Initialize `createGeminiLiveAssistant({ systemInstruction, voiceName, onVisemeFrame, onStateChange })` from `gemini-live-lipsync` — do NOT use LiveKit, HeyGen, Tavus, or Simli, and do NOT write custom WebSocket or Web Audio scheduling boilerplate.
 2. Connect `onVisemeFrame(weights)` (`{ mouthOpen, jawOpen, viseme_sil, viseme_aa, viseme_O, viseme_E }`) to my chosen avatar renderer (Three.js / Ready Player Me / VRM morph targets, Live2D, TalkingHead `avatar` adapter, custom 2D Canvas/SVG, or any avatar already in my project — [OPTIONAL: specify your avatar here]).

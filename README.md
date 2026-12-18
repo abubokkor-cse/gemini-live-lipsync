@@ -19,7 +19,7 @@ Most real-time AI avatar stacks require extra cloud streaming or video-avatar pl
 
 - **$0 extra platform fees** — runs 100% client-side directly on Gemini Live API's native 24 kHz PCM16 audio stream. You only pay for Gemini itself.
 - **One-call assistant setup** — `createGeminiLiveAssistant()` handles the Gemini Live WebSocket handshake, gapless Web Audio playback, 16 kHz microphone streaming, barge-in interruption, and real-time ARKit/Oculus visemes automatically.
-- **Works with any avatar engine** — drop into **LivLiv (`@livliv-dev/player`)**, **Three.js**, **Ready Player Me**, **VRM**, **TalkingHead**, or any custom WebGL mesh.
+- **Works with any avatar engine** — emits standard ARKit / Oculus viseme weights (`mouthOpen`, `jawOpen`, `viseme_sil`, `viseme_aa`, `viseme_O`, `viseme_E`) for **Three.js**, **Ready Player Me**, **VRM**, **Live2D**, **TalkingHead**, **custom 2D Canvas/SVG**, or **LivLiv 2.5D** — with zero vendor lock-in.
 
 ## Install
 
@@ -27,24 +27,21 @@ Most real-time AI avatar stacks require extra cloud streaming or video-avatar pl
 npm install gemini-live-lipsync
 ```
 
-## 10-Line Quick Start (Drop-In Talking AI Assistant)
+## 10-Line Quick Start (Works With Any Avatar)
 
 No manual WebSocket code, no manual Web Audio scheduling, no manual mic PCM16 encoding:
 
 ```js
-import { Player } from '@livliv-dev/player';
-import { createGeminiLiveAssistant, createLivLivDriver } from 'gemini-live-lipsync';
-
-const player = new Player(document.querySelector('canvas'));
-await player.load('https://livliv-dev.github.io/player/characters/v05.livliv');
-
-const livliv = createLivLivDriver();
-player.use(livliv.driver);
+import { createGeminiLiveAssistant } from 'gemini-live-lipsync';
 
 const assistant = createGeminiLiveAssistant({
   apiKey: 'YOUR_GEMINI_API_KEY', // or pass `wsUrl` to use your own backend proxy
   systemInstruction: 'You are a helpful, friendly AI assistant.',
-  onVisemeFrame: livliv.onVisemeFrame,
+  onVisemeFrame(weights) {
+    // Drive ANY avatar: Three.js / VRM / Ready Player Me / Live2D / SVG / Canvas / LivLiv
+    // weights = { mouthOpen, jawOpen, viseme_sil, viseme_aa, viseme_O, viseme_E }
+    applyMorphTargets(weights);
+  },
 });
 
 await assistant.connect();
@@ -53,19 +50,19 @@ assistant.sendText('Hello! Introduce yourself in one sentence.');
 // assistant.interrupt();      // 1-line instant barge-in!
 ```
 
-See the full runnable browser studio demo in [`examples/livliv-demo.html`](examples/livliv-demo.html).
+See a live browser demo in [`examples/livliv-demo.html`](examples/livliv-demo.html) (using a 2.5D WebGL avatar as one example).
 
 ---
 
 ## Build With AI (1-Prompt Setup for Claude, Gemini, or Codex)
 
-Copy and paste this prompt into **Claude Code**, **Gemini**, **Codex**, or **Cursor** to generate a complete custom talking AI assistant in your project automatically:
+Copy and paste this prompt into **Claude Code**, **Gemini**, **Codex**, or **Cursor** to generate a complete custom talking AI assistant in your project automatically — using **whatever avatar you prefer**:
 
 ```text
-Install `gemini-live-lipsync` and `@livliv-dev/player` and build a complete browser-based real-time talking AI assistant page/component for my project:
+Install `gemini-live-lipsync` and build a complete browser-based real-time talking AI assistant page/component for my project:
 
-1. Load a 2.5D avatar using `Player` from `@livliv-dev/player` (default to `https://livliv-dev.github.io/player/characters/v05.livliv` or my custom `.livliv` / `.vrm` file) and attach `createLivLivDriver()` from `gemini-live-lipsync` via `player.use(livliv.driver)`.
-2. Initialize `createGeminiLiveAssistant({ systemInstruction, voiceName, onVisemeFrame: livliv.onVisemeFrame, onStateChange })` from `gemini-live-lipsync` — do NOT use LiveKit, HeyGen, Tavus, or Simli, and do NOT write custom WebSocket/Web Audio boilerplate.
+1. Initialize `createGeminiLiveAssistant({ systemInstruction, voiceName, onVisemeFrame, onStateChange })` from `gemini-live-lipsync` — do NOT use LiveKit, HeyGen, Tavus, or Simli, and do NOT write custom WebSocket or Web Audio scheduling boilerplate.
+2. Connect `onVisemeFrame(weights)` (`{ mouthOpen, jawOpen, viseme_sil, viseme_aa, viseme_O, viseme_E }`) to my chosen avatar renderer (Three.js / Ready Player Me / VRM morph targets, Live2D, TalkingHead `avatar` adapter, custom 2D Canvas/SVG, or any avatar already in my project — [OPTIONAL: specify your avatar here]).
 3. Add a clean UI with:
    - A Gemini API key input (or my backend `wsUrl` proxy) with a link to get a free key at https://aistudio.google.com/apikey
    - Connect / Disconnect button, text prompt input + Send button, live two-way microphone Talk/Mute button (`startMic()` / `stopMic()`), and an instant barge-in Stop button (`interrupt()`)
@@ -75,7 +72,7 @@ Install `gemini-live-lipsync` and `@livliv-dev/player` and build a complete brow
 
 ---
 
-## Using Other Avatar Engines
+## Avatar Engine Examples
 
 <details>
 <summary><strong>Three.js / Ready Player Me / VRM (3D Morph Targets)</strong></summary>
@@ -113,6 +110,25 @@ const assistant = createGeminiLiveAssistant({
 
 await assistant.connect();
 await assistant.startMic();
+```
+
+</details>
+
+<details>
+<summary><strong>Optional 2.5D Adapter (<code>createLivLivDriver</code>)</strong></summary>
+
+```js
+import { createGeminiLiveAssistant, createLivLivDriver } from 'gemini-live-lipsync';
+
+const livliv = createLivLivDriver();
+player.use(livliv.driver); // any player exposing frame.params.{mouthOpen, vowel}
+
+const assistant = createGeminiLiveAssistant({
+  apiKey: 'YOUR_GEMINI_API_KEY',
+  onVisemeFrame: livliv.onVisemeFrame,
+});
+
+await assistant.connect();
 ```
 
 </details>

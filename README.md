@@ -3,6 +3,7 @@
 [![npm version](https://img.shields.io/npm/v/gemini-live-lipsync)](https://www.npmjs.com/package/gemini-live-lipsync)
 [![license](https://img.shields.io/npm/l/gemini-live-lipsync)](https://github.com/abubokkor-cse/gemini-live-lipsync/blob/main/LICENSE)
 [![zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)](https://www.npmjs.com/package/gemini-live-lipsync)
+[![live demo](https://img.shields.io/badge/demo-try%20live-6366f1)](https://abubokkor-cse.github.io/gemini-live-lipsync/examples/livliv-demo.html)
 
 Build a **real-time talking AI voice assistant with a 2.5D / 3D lip-synced avatar** in ~10 lines of browser JavaScript — directly on **Gemini Live API**, with **0 dependencies** and **$0 extra platform fees**.
 
@@ -50,7 +51,7 @@ assistant.sendText('Hello! Introduce yourself in one sentence.');
 // assistant.interrupt();      // 1-line instant barge-in!
 ```
 
-See a live browser demo in [`examples/livliv-demo.html`](examples/livliv-demo.html) (using a 2.5D WebGL avatar as one example).
+👉 **[Try the Live Browser Demo](https://abubokkor-cse.github.io/gemini-live-lipsync/examples/livliv-demo.html)** (hosted on GitHub Pages — click **Simulate Speech** to hear a recorded Gemini Live voice with zero API key, or paste your own free Google AI Studio key to talk live; source in [`examples/livliv-demo.html`](examples/livliv-demo.html)).
 
 ---
 

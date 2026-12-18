@@ -63,7 +63,10 @@ Copy and paste this prompt into **Claude Code**, **Gemini**, **Codex**, or **Cur
 Run `npm i gemini-live-lipsync` and build a complete browser-based real-time talking AI assistant page/component for my project:
 
 1. Initialize `createGeminiLiveAssistant({ systemInstruction, voiceName, onVisemeFrame, onStateChange })` from `gemini-live-lipsync` — do NOT use LiveKit, HeyGen, Tavus, or Simli, and do NOT write custom WebSocket or Web Audio scheduling boilerplate.
-2. Connect `onVisemeFrame(weights)` (`{ mouthOpen, jawOpen, viseme_sil, viseme_aa, viseme_O, viseme_E }`) to my chosen avatar renderer (Three.js / Ready Player Me / VRM morph targets, Live2D, TalkingHead `avatar` adapter, custom 2D Canvas/SVG, or any avatar already in my project — [OPTIONAL: specify your avatar here]).
+2. Connect `onVisemeFrame(weights)` (`{ mouthOpen, jawOpen, viseme_sil, viseme_aa, viseme_O, viseme_E }`) to my chosen avatar renderer (Three.js / `.glb` / `.vrm`, TalkingHead, Live2D, custom 2D Canvas/SVG, or 2.5D `.livliv` — [OPTIONAL: specify your own avatar here]). If I don't provide one, default to a free built-in sample character:
+   - Built-in EduMind 2.5D avatar (`.livliv`, use `createLivLivDriver()`): https://abubokkor-cse.github.io/gemini-live-lipsync/examples/assets/edumind-avatar.livliv
+   - Free 3D ARKit/Oculus `.glb` avatar (Three.js / TalkingHead): https://raw.githubusercontent.com/met4citizen/TalkingHead/main/avatars/brunette.glb
+   - Free 3D `.vrm` avatar (`@pixiv/three-vrm`): https://pixiv.github.io/three-vrm/packages/three-vrm/examples/models/VRM1_Constraint_Twist_Sample.vrm
 3. Add a clean UI with:
    - A Gemini API key input (or my backend `wsUrl` proxy) with a link to get a free key at https://aistudio.google.com/apikey
    - Connect / Disconnect button, text prompt input + Send button, live two-way microphone Talk/Mute button (`startMic()` / `stopMic()`), and an instant barge-in Stop button (`interrupt()`)
@@ -157,8 +160,14 @@ const audioPlayer = createPcm16Player({ bridge, sampleRate: 24000 });
 
 ---
 
-## Create Your Own Character
+## Free Characters & Create Your Own
 
+**Ready-to-use direct links (download or load straight in the browser):**
+- **EduMind AI Tutor (2.5D `.livliv` — built into this repo):** [Download](https://raw.githubusercontent.com/abubokkor-cse/gemini-live-lipsync/main/examples/assets/edumind-avatar.livliv) · [Direct CDN URL](https://abubokkor-cse.github.io/gemini-live-lipsync/examples/assets/edumind-avatar.livliv)
+- **3D Humanoid with ARKit/Oculus Visemes (`.glb`):** [Download `brunette.glb`](https://raw.githubusercontent.com/met4citizen/TalkingHead/main/avatars/brunette.glb) *(via TalkingHead)*
+- **3D Anime VRM Sample (`.vrm`):** [Download `VRM1_Constraint_Twist_Sample.vrm`](https://pixiv.github.io/three-vrm/packages/three-vrm/examples/models/VRM1_Constraint_Twist_Sample.vrm) · [More free VRMs on VRoid Hub](https://hub.vroid.com/en/models?is_downloadable=1)
+
+**Create your own in minutes:**
 - **3D (`.glb` / `.vrm`)**: Export any character with ARKit/Oculus mouth morph targets from **VRoid Studio**, **Avaturn**, or **Blender**, and map `onVisemeFrame(weights)` to `morphTargetInfluences` (or `@pixiv/three-vrm` expressions).
 - **2.5D / 2D**: Turn a single front-facing portrait into a rigged `.livliv` avatar on [livliv.ai](https://livliv.ai) (use `createLivLivDriver()`), or animate any custom SVG / Canvas / Live2D mouth with `weights.mouthOpen`.
 

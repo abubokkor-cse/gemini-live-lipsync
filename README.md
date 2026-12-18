@@ -79,6 +79,37 @@ await bridge.pushPcm16(pcm16Uint8Array);
 bridge.endTurn();
 ```
 
+## Quick Start (LivLiv 2.5D Anime Player — `@livliv-dev/player`)
+
+```js
+import { Player } from '@livliv-dev/player';
+import { GeminiLiveLipSyncBridge } from 'gemini-live-lipsync';
+
+const player = new Player(document.querySelector('canvas'));
+await player.load('https://livliv-dev.github.io/player/characters/v05.livliv');
+
+let mouthOpen = 0;
+let vowel = 0;
+
+player.use({
+  order: 10,
+  update(frame) {
+    frame.params.mouthOpen = Math.max(frame.params.mouthOpen, mouthOpen);
+    frame.params.vowel = vowel;
+  },
+});
+
+const bridge = new GeminiLiveLipSyncBridge({
+  sampleRate: 24000,
+  onVisemeFrame(weights) {
+    mouthOpen = weights.mouthOpen;
+    vowel = Math.max(-1, Math.min(1, (weights.viseme_E - weights.viseme_O) * 2));
+  },
+});
+```
+
+See the runnable browser demo in [`examples/livliv-demo.html`](examples/livliv-demo.html) (character art credit: [LivLiv](https://livliv.ai)).
+
 ## API
 
 - `new GeminiLiveLipSyncBridge(options?)`

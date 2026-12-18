@@ -17,7 +17,7 @@ Most real-time AI avatar stacks require extra cloud streaming or video-avatar pl
 
 **`gemini-live-lipsync` removes those middleman layers completely:**
 
-- **\$0 extra platform fees** — runs 100% client-side in the browser directly on Gemini Live API's native 24 kHz PCM16 audio stream. You only pay for Gemini itself.
+- **$0 extra platform fees** — runs 100% client-side in the browser directly on Gemini Live API's native 24 kHz PCM16 audio stream. You only pay for Gemini itself.
 - **No external toolkit lock-in** — works straight with raw WebSockets or `@google/genai`, with any WebGL / 3D / 2.5D avatar renderer.
 - **Ultra-low latency** — no server-side video encoding/decoding round-trip; visemes update in milliseconds directly from audio frames.
 
@@ -98,34 +98,37 @@ bridge.endTurn();
 
 ## Quick Start (LivLiv 2.5D Anime Player — `@livliv-dev/player`)
 
+With `createLivLivDriver` and `createPcm16Player` (built-in since `v1.1.0`), you get gapless audio playback + 60fps audio-synced lip-sync in just a few lines:
+
 ```js
 import { Player } from '@livliv-dev/player';
-import { GeminiLiveLipSyncBridge } from 'gemini-live-lipsync';
+import {
+  GeminiLiveLipSyncBridge,
+  createLivLivDriver,
+  createPcm16Player,
+} from 'gemini-live-lipsync';
 
 const player = new Player(document.querySelector('canvas'));
 await player.load('https://livliv-dev.github.io/player/characters/v05.livliv');
 
-let mouthOpen = 0;
-let vowel = 0;
-
-player.use({
-  order: 10,
-  update(frame) {
-    frame.params.mouthOpen = Math.max(frame.params.mouthOpen, mouthOpen);
-    frame.params.vowel = vowel;
-  },
-});
+const livliv = createLivLivDriver();
+player.use(livliv.driver);
 
 const bridge = new GeminiLiveLipSyncBridge({
   sampleRate: 24000,
-  onVisemeFrame(weights) {
-    mouthOpen = weights.mouthOpen;
-    vowel = Math.max(-1, Math.min(1, (weights.viseme_E - weights.viseme_O) * 2));
-  },
+  onVisemeFrame: livliv.onVisemeFrame,
 });
+
+// Gapless Web Audio playback synchronized with avatar lip-sync:
+const audioPlayer = createPcm16Player({ bridge, sampleRate: 24000 });
+
+// Inside your Gemini Live WebSocket message handler:
+// audioPlayer.pushBase64Pcm16(part.inlineData.data);
+// audioPlayer.endTurn();
+// audioPlayer.interrupt(); // instant barge-in cleanup
 ```
 
-See the runnable browser demo in [`examples/livliv-demo.html`](examples/livliv-demo.html) (character art credit: [LivLiv](https://livliv.ai)).
+See the runnable browser demo in [`examples/livliv-demo.html`](examples/livliv-demo.html).
 
 ## API
 
@@ -140,6 +143,9 @@ See the runnable browser demo in [`examples/livliv-demo.html`](examples/livliv-d
 - `bridge.pushPcm16(pcmChunk): Promise<void>`
 - `bridge.endTurn(): void`
 - `bridge.interrupt(): void`
+- High-level browser helpers (`v1.1.0+`):
+  - `createLivLivDriver(options?)` → `{ driver, onVisemeFrame, reset, getState }`
+  - `createPcm16Player({ bridge, sampleRate?, sliceDurationMs?, leadTimeSeconds? })` → `{ ensureContext, pushPcm16, pushBase64Pcm16, endTurn, interrupt, dispose }`
 - Low-level pure helpers:
   - `base64ToUint8Array(base64)`
   - `pcm16ToFloat32(pcmInput)`

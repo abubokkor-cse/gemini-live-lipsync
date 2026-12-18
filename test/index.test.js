@@ -6,6 +6,8 @@ import {
     base64ToUint8Array,
     computeRmsAmplitude,
     computeZeroCrossingRate,
+    createLivLivDriver,
+    createPcm16Player,
     mapAmplitudeToVisemes,
     pcm16ToFloat32,
 } from '../src/index.js';
@@ -236,4 +238,124 @@ test('GeminiLiveLipSyncBridge.pushBase64Pcm16 decodes Gemini Live inlineData dir
     assert.equal(frames.length, 1);
     assert.equal(frames[0].weights.viseme_sil, 0);
     assert.ok(frames[0].weights.mouthOpen > 0.5);
+});
+
+test('createLivLivDriver smoothly interpolates mouthOpen and maps round/wide vowels', () => {
+    const livliv = createLivLivDriver({ order: 12, responseSpeed: 20, vowelGain: 2 });
+    assert.equal(livliv.driver.order, 12);
+
+    // Wide fricative shape (viseme_E > viseme_O) -> positive vowel
+    livliv.onVisemeFrame({ mouthOpen: 0.8, viseme_E: 0.6, viseme_O: 0.1 });
+    const frame = { dt: 0.05, params: { mouthOpen: 0, vowel: 0 } };
+    livliv.driver.update(frame);
+    assert.ok(frame.params.mouthOpen > 0.7 && frame.params.mouthOpen <= 0.8);
+    assert.ok(frame.params.vowel > 0.5 && frame.params.vowel <= 1);
+
+    // Round vowel shape (viseme_O > viseme_E) -> negative vowel
+    livliv.onVisemeFrame({ mouthOpen: 0.5, viseme_E: 0.05, viseme_O: 0.45 });
+    const frame2 = { dt: 0.1, params: { mouthOpen: 0, vowel: 0 } };
+    livliv.driver.update(frame2);
+    assert.ok(frame2.params.vowel < 0);
+
+    // Reset clears both targets and live values
+    livliv.reset();
+    assert.deepEqual(livliv.getState(), {
+        targetMouthOpen: 0,
+        targetVowel: 0,
+        liveMouthOpen: 0,
+        liveVowel: 0,
+    });
+});
+
+test('createPcm16Player schedules gapless audio, drives lip-sync slices, and cancels on interrupt', async () => {
+    const startedAt = [];
+    const stoppedSources = [];
+    let closed = false;
+
+    class MockAudioContext {
+        constructor({ sampleRate }) {
+            this.sampleRate = sampleRate;
+            this.currentTime = 1.0;
+            this.state = 'running';
+            this.destination = {};
+        }
+        createBuffer(_ch, len, rate) {
+            const data = new Float32Array(len);
+            return {
+                duration: len / rate,
+                copyToChannel(src) { data.set(src); },
+                getChannelData() { return data; },
+            };
+        }
+        createBufferSource() {
+            const src = {
+                buffer: null,
+                onended: null,
+                connect() {},
+                start(t) { startedAt.push(t); },
+                stop() { stoppedSources.push(src); },
+            };
+            return src;
+        }
+        async close() { closed = true; }
+    }
+
+    const scheduled = [];
+    const cleared = [];
+    let nextId = 1;
+    const visemeCalls = [];
+    const bridge = new GeminiLiveLipSyncBridge({
+        smoothing: 0,
+        onVisemeFrame: (w) => visemeCalls.push(w),
+    });
+
+    const player = createPcm16Player({
+        bridge,
+        sampleRate: 1000,
+        sliceDurationMs: 50,
+        leadTimeSeconds: 0.02,
+        AudioContext: MockAudioContext,
+        setTimer: (fn, ms) => {
+            const id = nextId++;
+            scheduled.push({ id, fn, ms, active: true });
+            return id;
+        },
+        clearTimer: (id) => {
+            cleared.push(id);
+            const item = scheduled.find((t) => t.id === id);
+            if (item) item.active = false;
+        },
+    });
+
+    // 100 samples at 1000Hz = 100ms audio -> 2 lip-sync slices of 50ms each
+    const samples = new Array(100).fill(12000);
+    const b64 = Buffer.from(makePcm16(samples)).toString('base64');
+
+    player.pushBase64Pcm16(b64);
+    player.pushBase64Pcm16(b64);
+    assert.equal(startedAt.length, 2);
+    assert.ok(Math.abs(startedAt[0] - 1.02) < 1e-6);
+    assert.ok(Math.abs(startedAt[1] - 1.12) < 1e-6); // gapless back-to-back!
+    assert.equal(scheduled.length, 4);
+
+    // Execute first scheduled slice timer -> bridge receives audio
+    await scheduled[0].fn();
+    assert.equal(visemeCalls.length, 1);
+    assert.equal(visemeCalls[0].viseme_sil, 0);
+
+    // Interrupt immediately stops active audio sources, clears timers, and closes mouth
+    player.interrupt();
+    assert.equal(stoppedSources.length, 2);
+    assert.equal(cleared.length, 4);
+    assert.equal(visemeCalls.at(-1).viseme_sil, 1);
+
+    // End turn schedules bridge.endTurn + optional callback
+    let completed = false;
+    player.endTurn(() => { completed = true; });
+    const endTimer = scheduled.at(-1);
+    endTimer.fn();
+    assert.equal(completed, true);
+
+    await player.dispose();
+    assert.equal(closed, true);
 });

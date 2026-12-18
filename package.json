@@ -1,6 +1,6 @@
 {
   "name": "gemini-live-lipsync",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Zero-dependency Gemini Live API PCM16 audio to 3D avatar lip-sync bridge (ARKit/Oculus visemes, TalkingHead & Three.js compatible)",
   "type": "module",
   "main": "./src/index.js",

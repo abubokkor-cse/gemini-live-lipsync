@@ -339,3 +339,230 @@ export class GeminiLiveLipSyncBridge {
         }
     }
 }
+
+/**
+ * Create a ready-to-use `@livliv-dev/player` driver that smoothly animates
+ * `frame.params.mouthOpen` and `frame.params.vowel` from `GeminiLiveLipSyncBridge`
+ * viseme frames.
+ *
+ * @param {object} [options]
+ * @param {number} [options.order=10] - LivLiv driver execution order
+ * @param {number} [options.responseSpeed=18] - Per-second interpolation responsiveness
+ * @param {number} [options.vowelGain=2] - Multiplier mapping (viseme_E - viseme_O) into [-1, 1]
+ */
+export function createLivLivDriver(options = {}) {
+    const order = options.order ?? 10;
+    const responseSpeed = Number.isFinite(options.responseSpeed) && options.responseSpeed > 0
+        ? options.responseSpeed
+        : 18;
+    const vowelGain = Number.isFinite(options.vowelGain) && options.vowelGain >= 0
+        ? options.vowelGain
+        : 2;
+
+    let targetMouthOpen = 0;
+    let targetVowel = 0;
+    let liveMouthOpen = 0;
+    let liveVowel = 0;
+
+    function onVisemeFrame(weights) {
+        const mouth = Number.isFinite(weights?.mouthOpen) ? weights.mouthOpen : 0;
+        const visemeE = Number.isFinite(weights?.viseme_E) ? weights.viseme_E : 0;
+        const visemeO = Number.isFinite(weights?.viseme_O) ? weights.viseme_O : 0;
+        targetMouthOpen = Math.min(1, Math.max(0, mouth));
+        targetVowel = Math.max(-1, Math.min(1, (visemeE - visemeO) * vowelGain));
+    }
+
+    function reset() {
+        targetMouthOpen = 0;
+        targetVowel = 0;
+        liveMouthOpen = 0;
+        liveVowel = 0;
+    }
+
+    const driver = {
+        order,
+        update(frame) {
+            const dt = Number.isFinite(frame?.dt) && frame.dt >= 0 ? frame.dt : 1 / 60;
+            const alpha = Math.min(1, dt * responseSpeed);
+            liveMouthOpen += (targetMouthOpen - liveMouthOpen) * alpha;
+            liveVowel += (targetVowel - liveVowel) * alpha;
+            if (frame && frame.params) {
+                frame.params.mouthOpen = Math.max(frame.params.mouthOpen ?? 0, liveMouthOpen);
+                frame.params.vowel = liveVowel;
+            }
+        },
+        dispose: reset,
+    };
+
+    return {
+        driver,
+        onVisemeFrame,
+        reset,
+        getState() {
+            return { targetMouthOpen, targetVowel, liveMouthOpen, liveVowel };
+        },
+    };
+}
+
+/**
+ * Create a gapless Web Audio PCM16 player that keeps `GeminiLiveLipSyncBridge`
+ * viseme frames synchronized with actual speaker playback time.
+ *
+ * @param {object} [options]
+ * @param {GeminiLiveLipSyncBridge | null} [options.bridge=null]
+ * @param {number} [options.sampleRate=24000]
+ * @param {number} [options.sliceDurationMs=40] - Lip-sync update granularity in ms
+ * @param {number} [options.leadTimeSeconds=0.02] - Small scheduling buffer to avoid audio glitches
+ * @param {typeof AudioContext | null} [options.AudioContext] - Custom AudioContext constructor (for DI/tests)
+ * @param {(fn: () => void, ms: number) => any} [options.setTimer]
+ * @param {(id: any) => void} [options.clearTimer]
+ */
+export function createPcm16Player(options = {}) {
+    const bridge = options.bridge ?? null;
+    const sampleRate = options.sampleRate ?? 24000;
+    const sliceDurationMs = Number.isFinite(options.sliceDurationMs) && options.sliceDurationMs > 0
+        ? options.sliceDurationMs
+        : 40;
+    const leadTimeSeconds = Number.isFinite(options.leadTimeSeconds) && options.leadTimeSeconds >= 0
+        ? options.leadTimeSeconds
+        : 0.02;
+    const AudioContextCtor = options.AudioContext !== undefined
+        ? options.AudioContext
+        : (globalThis.AudioContext || globalThis.webkitAudioContext || null);
+    const setTimer = options.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
+    const clearTimer = options.clearTimer ?? ((id) => clearTimeout(id));
+
+    let audioCtx = null;
+    let nextPlayTime = 0;
+    let activeSources = [];
+    let scheduledTimers = [];
+
+    function ensureContext() {
+        if (!audioCtx && typeof AudioContextCtor === 'function') {
+            audioCtx = new AudioContextCtor({ sampleRate });
+        }
+        if (audioCtx && audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') {
+            audioCtx.resume();
+        }
+        return audioCtx;
+    }
+
+    function clearScheduled() {
+        for (const id of scheduledTimers) {
+            clearTimer(id);
+        }
+        scheduledTimers = [];
+        for (const src of activeSources) {
+            try {
+                src.stop();
+            } catch {
+                // Source may have already finished playing
+            }
+        }
+        activeSources = [];
+        nextPlayTime = 0;
+    }
+
+    function pushPcm16(pcmChunk) {
+        const bytes = toStandaloneUint8Array(pcmChunk);
+        if (bytes.byteLength < 2) {
+            return;
+        }
+        const samples = pcm16ToFloat32(bytes);
+        if (samples.length === 0) {
+            return;
+        }
+
+        const ctx = ensureContext();
+        let startAt = 0;
+        let now = 0;
+
+        if (ctx) {
+            now = ctx.currentTime;
+            const buf = ctx.createBuffer(1, samples.length, sampleRate);
+            if (typeof buf.copyToChannel === 'function') {
+                buf.copyToChannel(samples, 0);
+            } else if (typeof buf.getChannelData === 'function') {
+                buf.getChannelData(0).set(samples);
+            }
+            const src = ctx.createBufferSource();
+            src.buffer = buf;
+            src.connect(ctx.destination);
+
+            startAt = Math.max(now + leadTimeSeconds, nextPlayTime);
+            src.start(startAt);
+            activeSources.push(src);
+            src.onended = () => {
+                activeSources = activeSources.filter((s) => s !== src);
+            };
+            const duration = Number.isFinite(buf.duration) ? buf.duration : samples.length / sampleRate;
+            nextPlayTime = startAt + duration;
+        } else {
+            // Fallback when Web Audio is unavailable: still drive lip-sync slices
+            now = 0;
+            startAt = nextPlayTime;
+            nextPlayTime = startAt + samples.length / sampleRate;
+        }
+
+        if (bridge) {
+            const sliceBytes = Math.max(2, Math.floor((sampleRate * (sliceDurationMs / 1000))) * 2);
+            for (let offset = 0; offset < bytes.byteLength; offset += sliceBytes) {
+                const sub = bytes.subarray(offset, Math.min(bytes.byteLength, offset + sliceBytes));
+                const subStartSec = startAt + (offset / 2) / sampleRate;
+                const delayMs = Math.max(0, (subStartSec - now) * 1000);
+                const id = setTimer(() => {
+                    bridge.pushPcm16(sub);
+                }, delayMs);
+                scheduledTimers.push(id);
+            }
+        }
+    }
+
+    function pushBase64Pcm16(base64Chunk) {
+        const bytes = base64ToUint8Array(base64Chunk);
+        if (bytes.byteLength === 0) {
+            return;
+        }
+        pushPcm16(bytes);
+    }
+
+    function endTurn(onComplete) {
+        const now = audioCtx ? audioCtx.currentTime : 0;
+        const remainingMs = nextPlayTime > now ? (nextPlayTime - now) * 1000 : 0;
+        const delayMs = Math.max(40, remainingMs + 40);
+        const id = setTimer(() => {
+            nextPlayTime = 0;
+            if (bridge) {
+                bridge.endTurn();
+            }
+            if (typeof onComplete === 'function') {
+                onComplete();
+            }
+        }, delayMs);
+        scheduledTimers.push(id);
+    }
+
+    function interrupt() {
+        clearScheduled();
+        if (bridge) {
+            bridge.interrupt();
+        }
+    }
+
+    async function dispose() {
+        clearScheduled();
+        if (audioCtx && typeof audioCtx.close === 'function') {
+            await audioCtx.close();
+        }
+        audioCtx = null;
+    }
+
+    return {
+        ensureContext,
+        pushPcm16,
+        pushBase64Pcm16,
+        endTurn,
+        interrupt,
+        dispose,
+    };
+}

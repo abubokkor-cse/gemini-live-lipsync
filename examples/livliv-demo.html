@@ -202,10 +202,11 @@
       <div class="status-pill" id="status">Loading LivLiv Player…</div>
       <canvas id="avatar-canvas" width="600" height="520"></canvas>
       <div class="credit">
-        <span>Character: <a href="https://livliv.ai" target="_blank" rel="noreferrer">LivLiv (livliv.ai)</a> · Player: Apache-2.0</span>
+        <span>Avatar rigged via <a href="https://livliv.ai" target="_blank" rel="noreferrer">LivLiv</a> · Player: Apache-2.0</span>
         <label>
           Avatar:
           <select id="character-select">
+            <option value="edumind">EduMind AI Tutor (Custom)</option>
             <option value="v05">Lilith (v05)</option>
             <option value="v03">Mira (v03)</option>
             <option value="v07">Stella (v07)</option>
@@ -227,10 +228,16 @@
 
       <!-- Real Gemini Live API section (client-side only; key stays in browser memory) -->
       <div class="section">
-        <h2>Real Gemini Live Voice</h2>
+        <h2>Real Gemini Live Voice (Bring Your Own Free Key)</h2>
+        <p class="sub" style="margin:0;font-size:12px;">
+          Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" style="color:#b7a8ff;">Google AI Studio</a>, copy &amp; paste below (stays only in your browser). Or click <strong>Simulate PCM16</strong> / <strong>Local Mic Test</strong> below with no key!
+        </p>
         <div class="row">
-          <input id="api-key" type="password" placeholder="Paste Gemini API key (browser-only)" autocomplete="off" />
+          <input id="api-key" type="password" placeholder="Paste your free or paid Gemini API key" autocomplete="off" />
           <button id="btn-connect" class="live" disabled>⚡ Connect Gemini Live</button>
+        </div>
+        <div id="quota-warning" style="display:none;font-size:12px;color:#ffb4c2;background:rgba(255,77,109,0.12);border:1px solid rgba(255,77,109,0.35);border-radius:8px;padding:7px 9px;">
+          Key limit reached or unauthorized — get a fresh free API key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" style="color:#ffd1dc;">aistudio.google.com/apikey</a> and paste it above.
         </div>
         <div class="row">
           <input id="prompt-input" type="text" value="Hello! Introduce yourself in one friendly sentence." placeholder="Type a message for the avatar to speak…" />
@@ -267,16 +274,25 @@
     import { Player } from 'https://esm.sh/@livliv-dev/player';
     import {
       GeminiLiveLipSyncBridge,
-      base64ToUint8Array,
-      pcm16ToFloat32,
+      createLivLivDriver,
+      createPcm16Player,
     } from '../src/index.js';
 
     const GEMINI_LIVE_MODEL = 'models/gemini-2.5-flash-native-audio-preview-12-2025';
+    const AVATAR_URLS = {
+      edumind: './assets/edumind-avatar.livliv',
+      v05: 'https://livliv-dev.github.io/player/characters/v05.livliv',
+      v03: 'https://livliv-dev.github.io/player/characters/v03.livliv',
+      v07: 'https://livliv-dev.github.io/player/characters/v07.livliv',
+      v01: 'https://livliv-dev.github.io/player/characters/v01.livliv',
+      k01: 'https://livliv-dev.github.io/player/characters/k01.livliv',
+    };
 
     const canvas = document.getElementById('avatar-canvas');
     const statusEl = document.getElementById('status');
     const charSelect = document.getElementById('character-select');
     const apiKeyInput = document.getElementById('api-key');
+    const quotaWarningEl = document.getElementById('quota-warning');
     const promptInput = document.getElementById('prompt-input');
     const btnConnect = document.getElementById('btn-connect');
     const btnSend = document.getElementById('btn-send');
@@ -301,115 +317,29 @@
       }
     }
 
-    // Shared real-time mouth state driven by GeminiLiveLipSyncBridge
-    let targetMouthOpen = 0;
-    let targetVowel = 0;
-    let liveMouthOpen = 0;
-    let liveVowel = 0;
-
-    // 1. Create LivLiv WebGL2 Player and register our lip-sync driver
+    // 1. Create LivLiv WebGL2 Player + built-in createLivLivDriver helper
     const player = new Player(canvas);
-    player.use({
-      order: 10,
-      update(frame) {
-        const alpha = Math.min(1, frame.dt * 18);
-        liveMouthOpen += (targetMouthOpen - liveMouthOpen) * alpha;
-        liveVowel += (targetVowel - liveVowel) * alpha;
-        frame.params.mouthOpen = Math.max(frame.params.mouthOpen, liveMouthOpen);
-        frame.params.vowel = liveVowel;
-      },
-    });
+    const livliv = createLivLivDriver({ order: 10, responseSpeed: 18, vowelGain: 2 });
+    player.use(livliv.driver);
 
-    // 2. Create GeminiLiveLipSyncBridge driving the LivLiv driver state
+    // 2. Create GeminiLiveLipSyncBridge + synchronized Web Audio PCM16 player
     const bridge = new GeminiLiveLipSyncBridge({
       sampleRate: 24000,
       smoothing: 0.25,
       gain: 3.8,
       onVisemeFrame(weights) {
-        targetMouthOpen = weights.mouthOpen;
-        targetVowel = Math.max(-1, Math.min(1, (weights.viseme_E - weights.viseme_O) * 2));
+        livliv.onVisemeFrame(weights);
         updateMeters(weights);
       },
     });
+    const audioPlayer = createPcm16Player({ bridge, sampleRate: 24000, sliceDurationMs: 40 });
 
     window.__demo = {
       player,
       bridge,
-      getMouthState: () => ({ targetMouthOpen, targetVowel, liveMouthOpen, liveVowel }),
+      audioPlayer,
+      getMouthState: () => livliv.getState(),
     };
-
-    // Audio playback + lip-sync scheduler (keeps mouth locked to actual speaker time)
-    let audioCtx = null;
-    let nextPlayTime = 0;
-    let activeSources = [];
-    let scheduledTimers = [];
-
-    function ensureAudioContext(sampleRate = 24000) {
-      audioCtx = audioCtx || new AudioContext({ sampleRate });
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume();
-      }
-      return audioCtx;
-    }
-
-    function stopAllScheduledPlayback() {
-      for (const id of scheduledTimers) clearTimeout(id);
-      scheduledTimers = [];
-      for (const src of activeSources) {
-        try { src.stop(); } catch {}
-      }
-      activeSources = [];
-      nextPlayTime = 0;
-    }
-
-    /**
-     * Schedule a 24kHz PCM16 chunk for gapless Web Audio playback AND trigger
-     * GeminiLiveLipSyncBridge frames right as each ~40ms audio slice plays.
-     */
-    function schedulePcm16WithLipSync(rawBytes, sampleRate = 24000) {
-      const ctx = ensureAudioContext(sampleRate);
-      const samples = pcm16ToFloat32(rawBytes);
-      if (samples.length === 0) return;
-
-      const buf = ctx.createBuffer(1, samples.length, sampleRate);
-      buf.copyToChannel(samples, 0);
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.connect(ctx.destination);
-
-      const startAt = Math.max(ctx.currentTime + 0.02, nextPlayTime);
-      src.start(startAt);
-      activeSources.push(src);
-      src.onended = () => {
-        activeSources = activeSources.filter((s) => s !== src);
-      };
-      nextPlayTime = startAt + buf.duration;
-
-      // Slice chunk into ~40ms sub-frames so long chunks animate smoothly at ~25Hz
-      const sliceBytes = Math.max(2, Math.floor((sampleRate * 0.04) * 2));
-      for (let offset = 0; offset < rawBytes.byteLength; offset += sliceBytes) {
-        const sub = rawBytes.subarray(offset, Math.min(rawBytes.byteLength, offset + sliceBytes));
-        const subTimeSec = startAt + (offset / 2) / sampleRate;
-        const delayMs = Math.max(0, (subTimeSec - ctx.currentTime) * 1000);
-        const timerId = setTimeout(() => {
-          bridge.pushPcm16(sub);
-        }, delayMs);
-        scheduledTimers.push(timerId);
-      }
-    }
-
-    function scheduleEndTurnWhenAudioFinishes() {
-      const ctx = audioCtx;
-      const delayMs = ctx ? Math.max(40, (nextPlayTime - ctx.currentTime) * 1000 + 60) : 60;
-      const timerId = setTimeout(() => {
-        bridge.endTurn();
-        statusEl.textContent = geminiWs?.readyState === WebSocket.OPEN
-          ? 'Gemini Live Connected'
-          : `Ready · ${charSelect.value}.livliv`;
-        log('Turn complete → bridge.endTurn()');
-      }, delayMs);
-      scheduledTimers.push(timerId);
-    }
 
     // 3. Real Gemini Live WebSocket client
     let geminiWs = null;
@@ -425,7 +355,7 @@
       btnConnect.textContent = '⚡ Connect Gemini Live';
       btnSend.disabled = true;
       btnTalkGemini.disabled = true;
-      statusEl.textContent = `Ready · ${charSelect.value}.livliv`;
+      statusEl.textContent = `Ready · ${charSelect.value}`;
     }
 
     btnConnect.addEventListener('click', () => {
@@ -436,11 +366,13 @@
       }
       const key = apiKeyInput.value.trim();
       if (!key) {
-        log('Paste your Gemini API key first.');
+        quotaWarningEl.style.display = 'block';
+        log('Paste your free Gemini API key from aistudio.google.com/apikey first.');
         apiKeyInput.focus();
         return;
       }
-      ensureAudioContext(24000);
+      quotaWarningEl.style.display = 'none';
+      audioPlayer.ensureContext();
       statusEl.textContent = 'Connecting to Gemini Live…';
       log(`Connecting WebSocket (${GEMINI_LIVE_MODEL})…`);
 
@@ -475,8 +407,7 @@
         if (!sc) return;
 
         if (sc.interrupted) {
-          stopAllScheduledPlayback();
-          bridge.interrupt();
+          audioPlayer.interrupt();
           log('Gemini Live barge-in → interrupted');
           return;
         }
@@ -484,21 +415,29 @@
         for (const part of sc.modelTurn?.parts || []) {
           if (part.inlineData?.data && (part.inlineData.mimeType || '').startsWith('audio/pcm')) {
             statusEl.textContent = 'Gemini Live Speaking…';
-            const bytes = base64ToUint8Array(part.inlineData.data);
-            schedulePcm16WithLipSync(bytes, 24000);
+            audioPlayer.pushBase64Pcm16(part.inlineData.data);
           }
         }
 
         if (sc.turnComplete) {
-          scheduleEndTurnWhenAudioFinishes();
+          audioPlayer.endTurn(() => {
+            statusEl.textContent = geminiWs?.readyState === WebSocket.OPEN
+              ? 'Gemini Live Connected'
+              : `Ready · ${charSelect.value}`;
+            log('Turn complete → bridge.endTurn()');
+          });
         }
       });
 
       ws.addEventListener('error', () => {
-        log('Gemini Live WebSocket error (check API key & network).');
+        quotaWarningEl.style.display = 'block';
+        log('Gemini Live WebSocket error (check API key / quota).');
       });
 
       ws.addEventListener('close', (ev) => {
+        if (ev.code === 1008 || ev.code === 1011 || /quota|key|exceeded|denied/i.test(ev.reason || '')) {
+          quotaWarningEl.style.display = 'block';
+        }
         log(`Gemini Live closed (code=${ev.code}${ev.reason ? `, ${ev.reason}` : ''})`);
         disconnectGemini();
       });
@@ -508,9 +447,8 @@
       if (!geminiWs || geminiWs.readyState !== WebSocket.OPEN) return;
       const text = promptInput.value.trim();
       if (!text) return;
-      ensureAudioContext(24000);
-      stopAllScheduledPlayback();
-      bridge.interrupt();
+      audioPlayer.ensureContext();
+      audioPlayer.interrupt();
       geminiWs.send(JSON.stringify({
         clientContent: {
           turns: [{ role: 'user', parts: [{ text }] }],
@@ -579,15 +517,15 @@
 
     // 4. Load character + offline simulation + local mic test
     async function loadCharacter(id) {
-      statusEl.textContent = `Loading ${id}.livliv…`;
+      statusEl.textContent = `Loading ${id}…`;
       [btnConnect, btnSim, btnInterrupt, btnMic, btnNod].forEach((b) => { b.disabled = true; });
-      const url = `https://livliv-dev.github.io/player/characters/${id}.livliv`;
+      const url = AVATAR_URLS[id] || AVATAR_URLS.edumind;
       await player.load(url);
       statusEl.textContent = geminiWs?.readyState === WebSocket.OPEN
         ? 'Gemini Live Connected'
-        : `Ready · ${id}.livliv`;
+        : `Ready · ${id}`;
       [btnConnect, btnSim, btnInterrupt, btnMic, btnNod].forEach((b) => { b.disabled = false; });
-      log(`Loaded LivLiv character: ${id}.livliv`);
+      log(`Loaded avatar: ${id}`);
     }
 
     charSelect.addEventListener('change', () => {
@@ -618,7 +556,7 @@
     }
 
     btnSim.addEventListener('click', () => {
-      stopAllScheduledPlayback();
+      audioPlayer.interrupt();
       statusEl.textContent = 'Simulating PCM16…';
       log('Running simulated 24kHz PCM16 speech');
       const pattern = [
@@ -627,16 +565,18 @@
         [230, 0.48, 0.12], [560, 0.32, 0.70], [185, 0.38, 0.06], [165, 0.30, 0.08],
       ];
       for (const [freq, amp, noise] of pattern) {
-        schedulePcm16WithLipSync(makeSpeechChunkBytes(24000, 140, freq, amp, noise), 24000);
+        audioPlayer.pushPcm16(makeSpeechChunkBytes(24000, 140, freq, amp, noise));
       }
-      scheduleEndTurnWhenAudioFinishes();
+      audioPlayer.endTurn(() => {
+        statusEl.textContent = `Ready · ${charSelect.value}`;
+        log('Turn complete → bridge.endTurn()');
+      });
     });
 
     btnInterrupt.addEventListener('click', () => {
-      stopAllScheduledPlayback();
-      bridge.interrupt();
+      audioPlayer.interrupt();
       statusEl.textContent = 'Interrupted (barge-in)';
-      log('User barge-in → bridge.interrupt() (queue flushed, mouth closed)');
+      log('User barge-in → audioPlayer.interrupt() (queue flushed, mouth closed)');
     });
 
     let localMicStream = null;
@@ -649,13 +589,13 @@
         localMicProcessor = null;
         bridge.endTurn();
         btnMic.textContent = '🎙️ Local Mic Test';
-        statusEl.textContent = `Ready · ${charSelect.value}.livliv`;
+        statusEl.textContent = `Ready · ${charSelect.value}`;
         log('Stopped local mic');
         return;
       }
       try {
         localMicStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const ctx = ensureAudioContext(24000);
+        const ctx = audioPlayer.ensureContext() || new AudioContext({ sampleRate: 24000 });
         const source = ctx.createMediaStreamSource(localMicStream);
         localMicProcessor = ctx.createScriptProcessor(1024, 1, 1);
         localMicProcessor.onaudioprocess = (e) => {

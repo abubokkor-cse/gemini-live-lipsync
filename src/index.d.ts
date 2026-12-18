@@ -65,3 +65,69 @@ export class GeminiLiveLipSyncBridge {
   endTurn(): void;
   interrupt(): void;
 }
+
+export interface LivLivFrame {
+  readonly dt: number;
+  readonly params: {
+    mouthOpen: number;
+    vowel: number;
+    [key: string]: number;
+  };
+}
+
+export interface LivLivDriver {
+  order: number;
+  update(frame: LivLivFrame): void;
+  dispose(): void;
+}
+
+export interface LivLivDriverOptions {
+  /** Driver execution order inside `@livliv-dev/player` (default: 10). */
+  order?: number;
+  /** Interpolation responsiveness per second (default: 18). */
+  responseSpeed?: number;
+  /** Multiplier mapping `(viseme_E - viseme_O)` into LivLiv vowel `[-1, 1]` (default: 2). */
+  vowelGain?: number;
+}
+
+export interface LivLivDriverState {
+  targetMouthOpen: number;
+  targetVowel: number;
+  liveMouthOpen: number;
+  liveVowel: number;
+}
+
+export interface LivLivDriverHandle {
+  driver: LivLivDriver;
+  onVisemeFrame(weights: VisemeWeights): void;
+  reset(): void;
+  getState(): LivLivDriverState;
+}
+
+export function createLivLivDriver(options?: LivLivDriverOptions): LivLivDriverHandle;
+
+export interface Pcm16PlayerOptions {
+  /** Optional `GeminiLiveLipSyncBridge` to synchronize with audio playback. */
+  bridge?: GeminiLiveLipSyncBridge | null;
+  /** Input PCM sample rate in Hz (default: 24000). */
+  sampleRate?: number;
+  /** Lip-sync sub-slice interval in ms (default: 40). */
+  sliceDurationMs?: number;
+  /** Small scheduling buffer in seconds to keep playback gapless (default: 0.02). */
+  leadTimeSeconds?: number;
+  /** Optional custom `AudioContext` constructor (for dependency injection or tests). */
+  AudioContext?: (new (options?: { sampleRate?: number }) => AudioContext) | null;
+  setTimer?: (fn: () => void, ms: number) => unknown;
+  clearTimer?: (id: unknown) => void;
+}
+
+export interface Pcm16PlayerHandle {
+  ensureContext(): AudioContext | null;
+  pushPcm16(pcmChunk: ArrayBuffer | ArrayBufferView): void;
+  pushBase64Pcm16(base64Chunk: string): void;
+  endTurn(onComplete?: () => void): void;
+  interrupt(): void;
+  dispose(): Promise<void>;
+}
+
+export function createPcm16Player(options?: Pcm16PlayerOptions): Pcm16PlayerHandle;

@@ -157,6 +157,13 @@ const audioPlayer = createPcm16Player({ bridge, sampleRate: 24000 });
 
 ---
 
+## Create Your Own Character
+
+- **3D (`.glb` / `.vrm`)**: Export any character with ARKit/Oculus mouth morph targets from **VRoid Studio**, **Avaturn**, or **Blender**, and map `onVisemeFrame(weights)` to `morphTargetInfluences` (or `@pixiv/three-vrm` expressions).
+- **2.5D / 2D**: Turn a single front-facing portrait into a rigged `.livliv` avatar on [livliv.ai](https://livliv.ai) (use `createLivLivDriver()`), or animate any custom SVG / Canvas / Live2D mouth with `weights.mouthOpen`.
+
+---
+
 ## API Reference
 
 - **All-in-One Assistant (`v1.1.0+`):**

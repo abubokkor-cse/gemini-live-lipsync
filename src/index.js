@@ -566,3 +566,329 @@ export function createPcm16Player(options = {}) {
         dispose,
     };
 }
+
+/**
+ * Encode raw bytes to standard base64 in both browser and Node.js runtimes.
+ *
+ * @param {Uint8Array} bytes
+ * @returns {string}
+ */
+function uint8ArrayToBase64(bytes) {
+    if (typeof globalThis.Buffer === 'function') {
+        return globalThis.Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('base64');
+    }
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 1) {
+        bin += String.fromCharCode(bytes[i]);
+    }
+    return globalThis.btoa(bin);
+}
+
+/**
+ * High-level all-in-one Gemini Live Voice + Lip-Sync Assistant client.
+ *
+ * Handles the Gemini Live WebSocket handshake (`BidiGenerateContent`),
+ * gapless 24 kHz PCM16 playback, audio-synced avatar lip-sync visemes,
+ * barge-in interruption, and optional 16 kHz live microphone streaming —
+ * so any web app can drop in a talking AI assistant in ~10 lines with zero dependencies.
+ *
+ * @param {object} options
+ * @param {string} [options.apiKey] - Gemini API key (or provide `wsUrl` for a secure backend proxy)
+ * @param {string} [options.wsUrl] - Custom WebSocket URL (overrides default Gemini Live endpoint)
+ * @param {string} [options.model='models/gemini-2.5-flash-native-audio-preview-12-2025']
+ * @param {string} [options.systemInstruction] - Optional system prompt defining the assistant persona
+ * @param {string} [options.voiceName] - Optional Gemini prebuilt voice name (e.g. 'Puck', 'Kore', 'Aoede')
+ * @param {number} [options.sampleRate=24000]
+ * @param {number} [options.inputSampleRate=16000]
+ * @param {number} [options.smoothing=0.25]
+ * @param {number} [options.gain=3.8]
+ * @param {number} [options.sliceDurationMs=40]
+ * @param {object | null} [options.avatar=null]
+ * @param {(weights: ReturnType<typeof mapAmplitudeToVisemes>, amplitude: number) => void | null} [options.onVisemeFrame]
+ * @param {(state: string, detail?: any) => void} [options.onStateChange]
+ * @param {(text: string) => void} [options.onText]
+ * @param {(error: Error) => void} [options.onError]
+ * @param {typeof WebSocket} [options.WebSocket]
+ * @param {typeof AudioContext | null} [options.AudioContext]
+ * @param {(fn: () => void, ms: number) => any} [options.setTimer]
+ * @param {(id: any) => void} [options.clearTimer]
+ */
+export function createGeminiLiveAssistant(options = {}) {
+    const model = options.model ?? 'models/gemini-2.5-flash-native-audio-preview-12-2025';
+    const sampleRate = options.sampleRate ?? 24000;
+    const inputSampleRate = options.inputSampleRate ?? 16000;
+    const WebSocketCtor = options.WebSocket ?? globalThis.WebSocket;
+
+    const bridge = new GeminiLiveLipSyncBridge({
+        sampleRate,
+        smoothing: options.smoothing ?? 0.25,
+        gain: options.gain ?? 3.8,
+        avatar: options.avatar ?? null,
+        onVisemeFrame: options.onVisemeFrame ?? null,
+    });
+
+    const audioPlayer = createPcm16Player({
+        bridge,
+        sampleRate,
+        sliceDurationMs: options.sliceDurationMs ?? 40,
+        AudioContext: options.AudioContext,
+        setTimer: options.setTimer,
+        clearTimer: options.clearTimer,
+    });
+
+    let ws = null;
+    let connected = false;
+    let micStream = null;
+    let micCtx = null;
+    let micProcessor = null;
+
+    function notifyState(state, detail) {
+        if (typeof options.onStateChange === 'function') {
+            options.onStateChange(state, detail);
+        }
+    }
+
+    function notifyError(err) {
+        const error = err instanceof Error ? err : new Error(String(err));
+        if (typeof options.onError === 'function') {
+            options.onError(error);
+        }
+        return error;
+    }
+
+    function resolveWsUrl(overrideApiKey) {
+        if (options.wsUrl) {
+            return options.wsUrl;
+        }
+        const key = (overrideApiKey ?? options.apiKey ?? '').trim();
+        if (!key) {
+            throw new Error('createGeminiLiveAssistant requires `apiKey` or `wsUrl`');
+        }
+        return `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(key)}`;
+    }
+
+    function buildSetupPayload() {
+        const generationConfig = { responseModalities: ['AUDIO'] };
+        if (options.voiceName) {
+            generationConfig.speechConfig = {
+                voiceConfig: { prebuiltVoiceConfig: { voiceName: options.voiceName } },
+            };
+        }
+        const setup = { model, generationConfig };
+        if (options.systemInstruction) {
+            setup.systemInstruction = {
+                parts: [{ text: String(options.systemInstruction) }],
+            };
+        }
+        return { setup };
+    }
+
+    function connect(overrideApiKey) {
+        if (typeof WebSocketCtor !== 'function') {
+            return Promise.reject(new Error('WebSocket is not available in this runtime'));
+        }
+        let url;
+        try {
+            url = resolveWsUrl(overrideApiKey);
+        } catch (err) {
+            return Promise.reject(notifyError(err));
+        }
+
+        if (ws) {
+            try {
+                ws.close();
+            } catch {
+                // Ignore close error on stale socket
+            }
+            ws = null;
+            connected = false;
+        }
+
+        audioPlayer.ensureContext();
+        notifyState('connecting');
+
+        return new Promise((resolve, reject) => {
+            let settled = false;
+            const socket = new WebSocketCtor(url);
+            ws = socket;
+
+            socket.addEventListener('open', () => {
+                socket.send(JSON.stringify(buildSetupPayload()));
+            });
+
+            socket.addEventListener('message', async (ev) => {
+                try {
+                    const raw = typeof ev.data === 'string'
+                        ? ev.data
+                        : typeof ev.data?.text === 'function'
+                            ? await ev.data.text()
+                            : String(ev.data);
+                    const msg = JSON.parse(raw);
+
+                    if (msg.setupComplete) {
+                        connected = true;
+                        notifyState('connected');
+                        if (!settled) {
+                            settled = true;
+                            resolve();
+                        }
+                        return;
+                    }
+
+                    const sc = msg.serverContent;
+                    if (!sc) return;
+
+                    if (sc.interrupted) {
+                        audioPlayer.interrupt();
+                        notifyState('interrupted');
+                        return;
+                    }
+
+                    for (const part of sc.modelTurn?.parts || []) {
+                        if (part.inlineData?.data && (part.inlineData.mimeType || '').startsWith('audio/pcm')) {
+                            notifyState('speaking');
+                            audioPlayer.pushBase64Pcm16(part.inlineData.data);
+                        } else if (typeof part.text === 'string' && typeof options.onText === 'function') {
+                            options.onText(part.text);
+                        }
+                    }
+
+                    if (sc.turnComplete) {
+                        audioPlayer.endTurn(() => {
+                            if (connected) {
+                                notifyState(micStream ? 'listening' : 'connected');
+                            }
+                        });
+                    }
+                } catch (err) {
+                    notifyError(err);
+                }
+            });
+
+            socket.addEventListener('error', () => {
+                const err = notifyError(new Error('Gemini Live WebSocket error'));
+                notifyState('error', err);
+                if (!settled) {
+                    settled = true;
+                    reject(err);
+                }
+            });
+
+            socket.addEventListener('close', (ev) => {
+                const wasConnected = connected;
+                connected = false;
+                stopMic();
+                if (ws === socket) {
+                    ws = null;
+                }
+                const detail = { code: ev?.code, reason: ev?.reason || '' };
+                notifyState('closed', detail);
+                if (!settled && !wasConnected) {
+                    settled = true;
+                    reject(new Error(`Gemini Live closed before setup (code=${detail.code}${detail.reason ? `, ${detail.reason}` : ''})`));
+                }
+            });
+        });
+    }
+
+    function sendText(text) {
+        const trimmed = String(text ?? '').trim();
+        if (!trimmed) return;
+        if (!ws || !connected) {
+            throw new Error('Gemini Live assistant is not connected');
+        }
+        audioPlayer.ensureContext();
+        audioPlayer.interrupt();
+        ws.send(JSON.stringify({
+            clientContent: {
+                turns: [{ role: 'user', parts: [{ text: trimmed }] }],
+                turnComplete: true,
+            },
+        }));
+    }
+
+    async function startMic() {
+        if (micStream) return;
+        if (!ws || !connected) {
+            throw new Error('Connect the Gemini Live assistant before starting the microphone');
+        }
+        if (!globalThis.navigator?.mediaDevices?.getUserMedia) {
+            throw new Error('navigator.mediaDevices.getUserMedia is unavailable in this environment');
+        }
+        const AudioContextCtor = options.AudioContext !== undefined
+            ? options.AudioContext
+            : (globalThis.AudioContext || globalThis.webkitAudioContext);
+        micStream = await globalThis.navigator.mediaDevices.getUserMedia({ audio: true });
+        micCtx = new AudioContextCtor({ sampleRate: inputSampleRate });
+        const source = micCtx.createMediaStreamSource(micStream);
+        micProcessor = micCtx.createScriptProcessor(2048, 1, 1);
+        micProcessor.onaudioprocess = (e) => {
+            if (!ws || !connected) return;
+            const floats = e.inputBuffer.getChannelData(0);
+            const bytes = new Uint8Array(floats.length * 2);
+            const view = new DataView(bytes.buffer);
+            for (let i = 0; i < floats.length; i += 1) {
+                const c = Math.max(-1, Math.min(1, floats[i]));
+                view.setInt16(i * 2, Math.round(c * 32767), true);
+            }
+            ws.send(JSON.stringify({
+                realtimeInput: {
+                    mediaChunks: [{
+                        mimeType: `audio/pcm;rate=${inputSampleRate}`,
+                        data: uint8ArrayToBase64(bytes),
+                    }],
+                },
+            }));
+        };
+        source.connect(micProcessor);
+        micProcessor.connect(micCtx.destination);
+        notifyState('listening');
+    }
+
+    function stopMic() {
+        if (micProcessor) {
+            try { micProcessor.disconnect(); } catch {}
+            micProcessor = null;
+        }
+        if (micStream) {
+            for (const track of micStream.getTracks()) {
+                try { track.stop(); } catch {}
+            }
+            micStream = null;
+        }
+        if (micCtx && typeof micCtx.close === 'function') {
+            micCtx.close().catch(() => {});
+            micCtx = null;
+        }
+    }
+
+    function interrupt() {
+        audioPlayer.interrupt();
+        notifyState('interrupted');
+    }
+
+    async function disconnect() {
+        stopMic();
+        audioPlayer.interrupt();
+        connected = false;
+        if (ws) {
+            try { ws.close(); } catch {}
+            ws = null;
+        }
+        await audioPlayer.dispose();
+        notifyState('idle');
+    }
+
+    return {
+        bridge,
+        audioPlayer,
+        connect,
+        sendText,
+        startMic,
+        stopMic,
+        interrupt,
+        disconnect,
+        isConnected: () => connected,
+        isMicActive: () => Boolean(micStream),
+    };
+}

@@ -131,3 +131,67 @@ export interface Pcm16PlayerHandle {
 }
 
 export function createPcm16Player(options?: Pcm16PlayerOptions): Pcm16PlayerHandle;
+
+export type GeminiLiveAssistantState =
+  | 'idle'
+  | 'connecting'
+  | 'connected'
+  | 'speaking'
+  | 'listening'
+  | 'interrupted'
+  | 'error'
+  | 'closed';
+
+export interface GeminiLiveAssistantOptions {
+  /** Gemini API key (or pass `wsUrl` to route through your own backend proxy). */
+  apiKey?: string;
+  /** Custom WebSocket URL overriding the default Gemini Live endpoint. */
+  wsUrl?: string;
+  /** Gemini Live native-audio model name. */
+  model?: string;
+  /** Optional system prompt defining your AI assistant's personality. */
+  systemInstruction?: string;
+  /** Optional prebuilt Gemini voice name (e.g. 'Puck', 'Charon', 'Kore', 'Fenrir', 'Aoede'). */
+  voiceName?: string;
+  /** Output PCM sample rate in Hz (default: 24000). */
+  sampleRate?: number;
+  /** Microphone input PCM sample rate in Hz (default: 16000). */
+  inputSampleRate?: number;
+  /** Exponential smoothing factor in [0, 1] (default: 0.25). */
+  smoothing?: number;
+  /** RMS amplitude gain multiplier (default: 3.8). */
+  gain?: number;
+  /** Lip-sync sub-slice granularity in ms (default: 40). */
+  sliceDurationMs?: number;
+  /** Optional TalkingHead-compatible streaming avatar adapter. */
+  avatar?: AvatarStreamAdapter | null;
+  /** Callback invoked with real-time ARKit/Oculus viseme weights. */
+  onVisemeFrame?: ((weights: VisemeWeights, amplitude: number) => void) | null;
+  /** Lifecycle status callback. */
+  onStateChange?: (state: GeminiLiveAssistantState, detail?: unknown) => void;
+  /** Optional callback for any text parts returned alongside audio. */
+  onText?: (text: string) => void;
+  /** Optional error callback. */
+  onError?: (error: Error) => void;
+  WebSocket?: typeof WebSocket;
+  AudioContext?: (new (options?: { sampleRate?: number }) => AudioContext) | null;
+  setTimer?: (fn: () => void, ms: number) => unknown;
+  clearTimer?: (id: unknown) => void;
+}
+
+export interface GeminiLiveAssistantHandle {
+  bridge: GeminiLiveLipSyncBridge;
+  audioPlayer: Pcm16PlayerHandle;
+  connect(overrideApiKey?: string): Promise<void>;
+  sendText(text: string): void;
+  startMic(): Promise<void>;
+  stopMic(): void;
+  interrupt(): void;
+  disconnect(): Promise<void>;
+  isConnected(): boolean;
+  isMicActive(): boolean;
+}
+
+export function createGeminiLiveAssistant(
+  options?: GeminiLiveAssistantOptions
+): GeminiLiveAssistantHandle;

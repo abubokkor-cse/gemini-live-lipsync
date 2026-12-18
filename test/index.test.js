@@ -6,6 +6,7 @@ import {
     base64ToUint8Array,
     computeRmsAmplitude,
     computeZeroCrossingRate,
+    createGeminiLiveAssistant,
     createLivLivDriver,
     createPcm16Player,
     mapAmplitudeToVisemes,
@@ -358,4 +359,131 @@ test('createPcm16Player schedules gapless audio, drives lip-sync slices, and can
 
     await player.dispose();
     assert.equal(closed, true);
+});
+
+test('createGeminiLiveAssistant handles handshake, sendText, audio streaming, barge-in, and disconnect', async () => {
+    const sent = [];
+    let activeSocket = null;
+
+    class MockWebSocket {
+        constructor(url) {
+            this.url = url;
+            this.listeners = {};
+            this.closed = false;
+            activeSocket = this;
+        }
+        addEventListener(type, fn) {
+            (this.listeners[type] ||= []).push(fn);
+        }
+        emit(type, ev = {}) {
+            for (const fn of this.listeners[type] || []) fn(ev);
+        }
+        send(payload) {
+            sent.push(JSON.parse(payload));
+        }
+        close() {
+            if (!this.closed) {
+                this.closed = true;
+                this.emit('close', { code: 1000, reason: '' });
+            }
+        }
+    }
+
+    const states = [];
+    const visemes = [];
+    const timers = [];
+    let tid = 1;
+
+    const assistant = createGeminiLiveAssistant({
+        apiKey: 'test-key-123',
+        systemInstruction: 'You are a concise tutor.',
+        voiceName: 'Aoede',
+        smoothing: 0,
+        WebSocket: MockWebSocket,
+        AudioContext: null,
+        onStateChange: (s) => states.push(s),
+        onVisemeFrame: (w) => visemes.push(w),
+        setTimer: (fn) => {
+            const id = tid++;
+            timers.push({ id, fn, active: true });
+            return id;
+        },
+        clearTimer: (id) => {
+            const t = timers.find((x) => x.id === id);
+            if (t) t.active = false;
+        },
+    });
+
+    const connectPromise = assistant.connect();
+    assert.ok(activeSocket.url.includes('key=test-key-123'));
+
+    // Open triggers setup payload with systemInstruction + voiceName
+    activeSocket.emit('open');
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].setup.systemInstruction.parts[0].text, 'You are a concise tutor.');
+    assert.equal(sent[0].setup.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName, 'Aoede');
+
+    // setupComplete resolves connect()
+    activeSocket.emit('message', { data: JSON.stringify({ setupComplete: {} }) });
+    await connectPromise;
+    assert.equal(assistant.isConnected(), true);
+
+    // sendText sends clientContent turn
+    assistant.sendText('Hello!');
+    assert.equal(sent[1].clientContent.turns[0].parts[0].text, 'Hello!');
+    assert.equal(sent[1].clientContent.turnComplete, true);
+
+    // Server streams PCM16 audio + turnComplete
+    const b64 = Buffer.from(makePcm16([14000, -14000, 14000, -14000])).toString('base64');
+    activeSocket.emit('message', {
+        data: JSON.stringify({
+            serverContent: {
+                modelTurn: {
+                    parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: b64 } }],
+                },
+                turnComplete: true,
+            },
+        }),
+    });
+
+    // Run scheduled audio slice + endTurn timers
+    for (const t of timers.filter((x) => x.active)) {
+        await t.fn();
+    }
+    assert.ok(visemes.some((v) => v.viseme_sil === 0 && v.mouthOpen > 0.5));
+    assert.equal(visemes.at(-1).viseme_sil, 1);
+
+    // Server barge-in interrupt
+    activeSocket.emit('message', { data: JSON.stringify({ serverContent: { interrupted: true } }) });
+    assert.ok(states.includes('interrupted'));
+
+    await assistant.disconnect();
+    assert.equal(assistant.isConnected(), false);
+});
+
+test('createGeminiLiveAssistant rejects cleanly when closed before setupComplete', async () => {
+    let sock = null;
+    class FailingSocket {
+        constructor() {
+            this.listeners = {};
+            sock = this;
+        }
+        addEventListener(type, fn) {
+            (this.listeners[type] ||= []).push(fn);
+        }
+        send() {}
+        close() {}
+    }
+
+    const assistant = createGeminiLiveAssistant({
+        apiKey: 'expired-key',
+        WebSocket: FailingSocket,
+        AudioContext: null,
+    });
+
+    const p = assistant.connect();
+    for (const fn of sock.listeners.close || []) {
+        fn({ code: 1008, reason: 'Quota exceeded' });
+    }
+    await assert.rejects(p, /Quota exceeded/);
 });

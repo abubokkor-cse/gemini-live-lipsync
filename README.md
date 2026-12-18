@@ -4,7 +4,7 @@
 [![license](https://img.shields.io/npm/l/gemini-live-lipsync)](https://github.com/abubokkor-cse/gemini-live-lipsync/blob/main/LICENSE)
 [![zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)](https://www.npmjs.com/package/gemini-live-lipsync)
 
-Zero-dependency **Gemini Live API** PCM16 audio → **3D / 2.5D Avatar Lip-Sync** bridge for **Three.js**, **Ready Player Me**, **TalkingHead**, **LivLiv Player (`@livliv-dev/player`)**, and custom WebGL morph-target renderers.
+Build a **real-time talking AI voice assistant with a 2.5D / 3D lip-synced avatar** in ~10 lines of browser JavaScript — directly on **Gemini Live API**, with **0 dependencies** and **$0 extra platform fees**.
 
 Extracted from [EduMind-AI-Virtual-Teacher](https://github.com/abubokkor-cse/EduMind-AI-Virtual-Teacher).
 
@@ -17,20 +17,9 @@ Most real-time AI avatar stacks require extra cloud streaming or video-avatar pl
 
 **`gemini-live-lipsync` removes those middleman layers completely:**
 
-- **$0 extra platform fees** — runs 100% client-side in the browser directly on Gemini Live API's native 24 kHz PCM16 audio stream. You only pay for Gemini itself.
-- **No external toolkit lock-in** — works straight with raw WebSockets or `@google/genai`, with any WebGL / 3D / 2.5D avatar renderer.
-- **Ultra-low latency** — no server-side video encoding/decoding round-trip; visemes update in milliseconds directly from audio frames.
-
-## Features
-
-- **Zero dependencies** — pure ES module with bundled TypeScript declarations (`.d.ts`), works in browsers and Node.js 18+.
-- **Direct Gemini Live API support** — feed raw `ArrayBuffer` / `Uint8Array` chunks (`pushPcm16`) or base64 PCM16 strings (`pushBase64Pcm16`) straight from `serverContent.modelTurn.parts[].inlineData.data`.
-- **Real-time ARKit / Oculus viseme weights** — computes smoothed RMS loudness + zero-crossing rate (vowel vs. fricative balance) into `{ mouthOpen, jawOpen, viseme_sil, viseme_aa, viseme_O, viseme_E }`.
-- **Race-safe streaming lifecycle**:
-  - Buffers chunks arriving while `avatar.streamStart()` initializes.
-  - Handles **user barge-in (`interrupt()`)** mid-startup without leaking stale buffered audio.
-  - Handles **short utterances** where `endTurn()` arrives before `avatar.streamStart()` finishes resolving.
-  - Recovers cleanly if `avatar.streamStart()` rejects.
+- **$0 extra platform fees** — runs 100% client-side directly on Gemini Live API's native 24 kHz PCM16 audio stream. You only pay for Gemini itself.
+- **One-call assistant setup** — `createGeminiLiveAssistant()` handles the Gemini Live WebSocket handshake, gapless Web Audio playback, 16 kHz microphone streaming, barge-in interruption, and real-time ARKit/Oculus visemes automatically.
+- **Works with any avatar engine** — drop into **LivLiv (`@livliv-dev/player`)**, **Three.js**, **Ready Player Me**, **VRM**, **TalkingHead**, or any custom WebGL mesh.
 
 ## Install
 
@@ -38,75 +27,13 @@ Most real-time AI avatar stacks require extra cloud streaming or video-avatar pl
 npm install gemini-live-lipsync
 ```
 
-## Quick Start (Three.js / Ready Player Me / Custom Avatar)
+## 10-Line Quick Start (Drop-In Talking AI Assistant)
 
-```js
-import { GeminiLiveLipSyncBridge } from 'gemini-live-lipsync';
-
-const bridge = new GeminiLiveLipSyncBridge({
-  sampleRate: 24000,
-  smoothing: 0.3,
-  gain: 4,
-  onVisemeFrame(weights) {
-    // Apply ARKit / Oculus blendshapes directly to your 3D mesh morph targets
-    const dict = headMesh.morphTargetDictionary;
-    const infl = headMesh.morphTargetInfluences;
-    for (const [name, value] of Object.entries(weights)) {
-      if (name in dict) {
-        infl[dict[name]] = value;
-      }
-    }
-  },
-});
-
-// Inside your Gemini Live WebSocket / @google/genai Live callback:
-function onGeminiLiveMessage(message) {
-  const serverContent = message.serverContent;
-  if (!serverContent) return;
-
-  if (serverContent.interrupted) {
-    bridge.interrupt();
-    return;
-  }
-
-  for (const part of serverContent.modelTurn?.parts ?? []) {
-    if (part.inlineData?.data) {
-      bridge.pushBase64Pcm16(part.inlineData.data);
-    }
-  }
-
-  if (serverContent.turnComplete) {
-    bridge.endTurn();
-  }
-}
-```
-
-## Quick Start (TalkingHead Adapter)
-
-```js
-import { GeminiLiveLipSyncBridge } from 'gemini-live-lipsync';
-
-const bridge = new GeminiLiveLipSyncBridge({
-  sampleRate: 24000,
-  lipsyncLang: 'en',
-  avatar: talkingHeadInstance, // implements streamStart, streamAudio, streamNotifyEnd, streamInterrupt
-});
-
-await bridge.pushPcm16(pcm16Uint8Array);
-bridge.endTurn();
-```
-
-## Quick Start (LivLiv 2.5D Anime Player — `@livliv-dev/player`)
-
-With `createLivLivDriver` and `createPcm16Player` (built-in since `v1.1.0`), you get gapless audio playback + 60fps audio-synced lip-sync in just a few lines:
+No manual WebSocket code, no manual Web Audio scheduling, no manual mic PCM16 encoding:
 
 ```js
 import { Player } from '@livliv-dev/player';
-import {
-  GeminiLiveLipSyncBridge,
-  createLivLivDriver,
-  createPcm16Player,
-} from 'gemini-live-lipsync';
+import { createGeminiLiveAssistant, createLivLivDriver } from 'gemini-live-lipsync';
 
 const player = new Player(document.querySelector('canvas'));
 await player.load('https://livliv-dev.github.io/player/characters/v05.livliv');
@@ -114,39 +41,97 @@ await player.load('https://livliv-dev.github.io/player/characters/v05.livliv');
 const livliv = createLivLivDriver();
 player.use(livliv.driver);
 
-const bridge = new GeminiLiveLipSyncBridge({
-  sampleRate: 24000,
+const assistant = createGeminiLiveAssistant({
+  apiKey: 'YOUR_GEMINI_API_KEY', // or pass `wsUrl` to use your own backend proxy
+  systemInstruction: 'You are a helpful, friendly AI assistant.',
   onVisemeFrame: livliv.onVisemeFrame,
 });
 
-// Gapless Web Audio playback synchronized with avatar lip-sync:
-const audioPlayer = createPcm16Player({ bridge, sampleRate: 24000 });
-
-// Inside your Gemini Live WebSocket message handler:
-// audioPlayer.pushBase64Pcm16(part.inlineData.data);
-// audioPlayer.endTurn();
-// audioPlayer.interrupt(); // instant barge-in cleanup
+await assistant.connect();
+assistant.sendText('Hello! Introduce yourself in one sentence.');
+// await assistant.startMic(); // 1-line live two-way voice chat!
+// assistant.interrupt();      // 1-line instant barge-in!
 ```
 
-See the runnable browser demo in [`examples/livliv-demo.html`](examples/livliv-demo.html).
+See the full runnable browser studio demo in [`examples/livliv-demo.html`](examples/livliv-demo.html).
 
-## API
+---
 
-- `new GeminiLiveLipSyncBridge(options?)`
-  - `sampleRate?: number` (default `24000`)
-  - `lipsyncLang?: string` (default `'en'`)
-  - `smoothing?: number` (default `0.3`, clamped to `[0, 1]`)
-  - `gain?: number` (default `4`, must be `>= 0`)
-  - `avatar?: AvatarStreamAdapter | null`
-  - `onVisemeFrame?: (weights: VisemeWeights, amplitude: number) => void`
-- `bridge.pushBase64Pcm16(base64Chunk): Promise<void>`
-- `bridge.pushPcm16(pcmChunk): Promise<void>`
-- `bridge.endTurn(): void`
-- `bridge.interrupt(): void`
-- High-level browser helpers (`v1.1.0+`):
+## Using Other Avatar Engines
+
+<details>
+<summary><strong>Three.js / Ready Player Me / VRM (3D Morph Targets)</strong></summary>
+
+```js
+import { createGeminiLiveAssistant } from 'gemini-live-lipsync';
+
+const assistant = createGeminiLiveAssistant({
+  apiKey: 'YOUR_GEMINI_API_KEY',
+  onVisemeFrame(weights) {
+    const dict = headMesh.morphTargetDictionary;
+    const infl = headMesh.morphTargetInfluences;
+    for (const [name, value] of Object.entries(weights)) {
+      if (name in dict) infl[dict[name]] = value;
+    }
+  },
+});
+
+await assistant.connect();
+assistant.sendText('Hi there!');
+```
+
+</details>
+
+<details>
+<summary><strong>TalkingHead 3D Avatar Adapter</strong></summary>
+
+```js
+import { createGeminiLiveAssistant } from 'gemini-live-lipsync';
+
+const assistant = createGeminiLiveAssistant({
+  apiKey: 'YOUR_GEMINI_API_KEY',
+  avatar: talkingHeadInstance, // implements streamStart, streamAudio, streamNotifyEnd, streamInterrupt
+});
+
+await assistant.connect();
+await assistant.startMic();
+```
+
+</details>
+
+<details>
+<summary><strong>Bring Your Own WebSocket / <code>@google/genai</code> SDK (Low-Level Bridge)</strong></summary>
+
+```js
+import { GeminiLiveLipSyncBridge, createPcm16Player } from 'gemini-live-lipsync';
+
+const bridge = new GeminiLiveLipSyncBridge({
+  sampleRate: 24000,
+  onVisemeFrame(weights, amplitude) {
+    // { mouthOpen, jawOpen, viseme_sil, viseme_aa, viseme_O, viseme_E }
+  },
+});
+
+const audioPlayer = createPcm16Player({ bridge, sampleRate: 24000 });
+// audioPlayer.pushBase64Pcm16(part.inlineData.data);
+// audioPlayer.endTurn();
+// audioPlayer.interrupt();
+```
+
+</details>
+
+---
+
+## API Reference
+
+- **All-in-One Assistant (`v1.1.0+`):**
+  - `createGeminiLiveAssistant(options)` → `{ connect, sendText, startMic, stopMic, interrupt, disconnect, isConnected, isMicActive, bridge, audioPlayer }`
+    - Supports `apiKey` (or `wsUrl` for a backend proxy), `model`, `systemInstruction`, `voiceName`, `avatar`, `onVisemeFrame`, `onStateChange`, `onText`, `onError`.
+- **Browser Helpers (`v1.1.0+`):**
   - `createLivLivDriver(options?)` → `{ driver, onVisemeFrame, reset, getState }`
   - `createPcm16Player({ bridge, sampleRate?, sliceDurationMs?, leadTimeSeconds? })` → `{ ensureContext, pushPcm16, pushBase64Pcm16, endTurn, interrupt, dispose }`
-- Low-level pure helpers:
+- **Core Bridge & Pure Audio Helpers:**
+  - `new GeminiLiveLipSyncBridge({ sampleRate?, lipsyncLang?, smoothing?, gain?, avatar?, onVisemeFrame? })`
   - `base64ToUint8Array(base64)`
   - `pcm16ToFloat32(pcmInput)`
   - `computeRmsAmplitude(samples, gain?)`

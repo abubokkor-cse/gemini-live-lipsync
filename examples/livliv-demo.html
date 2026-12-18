@@ -3,282 +3,747 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>gemini-live-lipsync × LivLiv Player Demo</title>
+  <title>gemini-live-lipsync — Real-Time Gemini Live Avatar Studio</title>
   <style>
     :root {
       color-scheme: dark;
-      --bg: #0f1117;
-      --panel: #171a23;
-      --border: #272c3c;
-      --text: #e8ecf4;
-      --muted: #9aa3b5;
+      --bg: #07090f;
+      --bg-elev: #0e121d;
+      --card: rgba(17, 22, 35, 0.78);
+      --card-solid: #111623;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text: #f3f6fc;
+      --muted: #8f9bb3;
+      --subtle: #66738e;
       --accent: #7c5cff;
-      --accent-2: #ff6fae;
-      --danger: #ff4d6d;
+      --accent-2: #38bdf8;
+      --accent-3: #f472b6;
       --ok: #2dd4bf;
+      --warn: #fbbf24;
+      --danger: #fb7185;
+      --radius: 18px;
+      --radius-sm: 12px;
+      --shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
     }
+
     * { box-sizing: border-box; }
-    body {
+
+    html, body {
       margin: 0;
-      min-height: 100vh;
-      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: radial-gradient(circle at top, #1b1e2e 0%, var(--bg) 60%);
+      min-height: 100%;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(900px 500px at 15% -10%, rgba(124, 92, 255, 0.18), transparent 60%),
+        radial-gradient(800px 480px at 85% 0%, rgba(56, 189, 248, 0.14), transparent 55%),
+        var(--bg);
       color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 22px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      background: var(--card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
       display: grid;
       place-items: center;
-      padding: 20px;
+      font-weight: 800;
+      font-size: 16px;
+      color: #fff;
+      box-shadow: 0 8px 24px rgba(124, 92, 255, 0.35);
+      flex-shrink: 0;
     }
-    .app {
-      width: min(1040px, 100%);
-      display: grid;
-      grid-template-columns: 1.05fr 0.95fr;
-      gap: 20px;
+
+    .brand-text h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
-    @media (max-width: 860px) {
-      .app { grid-template-columns: 1fr; }
+
+    .brand-text p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
     }
-    .card {
-      background: var(--panel);
+
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(45, 212, 191, 0.12);
+      color: var(--ok);
+      border: 1px solid rgba(45, 212, 191, 0.28);
+      letter-spacing: 0.01em;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .install-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: rgba(7, 9, 15, 0.85);
+      border: 1px solid var(--border-strong);
+      color: #dbe4f7;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .install-chip:hover {
+      border-color: rgba(124, 92, 255, 0.6);
+      background: rgba(124, 92, 255, 0.1);
+    }
+
+    .nav-link {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 7px 11px;
+      border-radius: 10px;
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 18px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
     }
-    .stage {
+
+    .nav-link:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    /* Main Workspace Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.18fr) minmax(330px, 0.82fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      backdrop-filter: blur(16px);
+      box-shadow: var(--shadow);
+    }
+
+    /* Avatar Stage */
+    .stage-card {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .stage-wrap {
       position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background:
+        radial-gradient(circle at 50% 34%, rgba(124, 92, 255, 0.22) 0%, rgba(18, 24, 41, 0.92) 55%, #0b0f19 100%),
+        radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+      background-size: 100% 100%, 22px 22px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 540px;
+      display: block;
+    }
+
+    @media (max-width: 920px) {
+      canvas { height: 440px; }
+    }
+
+    .stage-overlay-top {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .stage-overlay-top > * { pointer-events: auto; }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(7, 10, 18, 0.78);
+      border: 1px solid var(--border-strong);
+      backdrop-filter: blur(12px);
+      color: #e9eefb;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--warn);
+      box-shadow: 0 0 10px var(--warn);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .dot.ready { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+    .dot.speaking {
+      background: var(--accent-3);
+      box-shadow: 0 0 14px var(--accent-3);
+      animation: pulse 1s infinite ease-in-out;
+    }
+    .dot.error { background: var(--danger); box-shadow: 0 0 10px var(--danger); }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.7; }
+    }
+
+    .stage-tools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .glass-select, .glass-btn {
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+      background: rgba(7, 10, 18, 0.78);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 6px 10px;
+      backdrop-filter: blur(12px);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .glass-select:hover, .glass-btn:hover:not(:disabled) {
+      border-color: rgba(124, 92, 255, 0.65);
+      background: rgba(17, 22, 35, 0.92);
+    }
+
+    /* Chat & Voice Dock */
+    .composer {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px;
+      border-radius: 14px;
+      background: rgba(7, 9, 15, 0.78);
+      border: 1px solid var(--border);
+    }
+
+    .composer input {
+      flex: 1;
+      min-width: 120px;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font: inherit;
+      font-size: 13.5px;
+      padding: 6px 8px;
+    }
+
+    .composer input::placeholder { color: var(--subtle); }
+
+    .stage-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: var(--subtle);
+      padding: 0 2px;
+    }
+
+    .stage-footer a { color: #a7b4d4; text-decoration: none; }
+    .stage-footer a:hover { color: var(--text); }
+
+    /* Right Inspector Panel */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel {
+      padding: 16px;
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
-    canvas {
-      width: 100%;
-      height: 520px;
-      border-radius: 12px;
-      background: radial-gradient(circle at 50% 35%, #23283d 0%, #12151f 100%);
-      display: block;
-    }
-    .status-pill {
-      position: absolute;
-      top: 28px;
-      left: 28px;
-      font-size: 12px;
-      padding: 6px 10px;
-      border-radius: 999px;
-      background: rgba(15, 17, 23, 0.85);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(8px);
-    }
-    .credit {
-      font-size: 12px;
-      color: var(--muted);
+
+    .panel-head {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
     }
-    .credit a { color: #b7a8ff; text-decoration: none; }
-    h1 {
-      margin: 0 0 4px;
-      font-size: 20px;
-      letter-spacing: -0.02em;
-    }
-    h2 {
-      margin: 8px 0 4px;
-      font-size: 13px;
+
+    .panel-title {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: #b7a8ff;
+      letter-spacing: 0.08em;
+      color: #a9b8dc;
     }
-    .sub {
-      margin: 0 0 10px;
-      font-size: 13px;
+
+    .panel-sub {
+      margin: 0;
+      font-size: 12.5px;
       color: var(--muted);
-      line-height: 1.45;
+      line-height: 1.5;
     }
-    .controls {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .section {
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      background: rgba(16, 19, 28, 0.55);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    button, select, input {
+
+    .panel-sub a { color: #a5b4fc; text-decoration: none; }
+    .panel-sub a:hover { text-decoration: underline; }
+
+    /* Buttons & Inputs */
+    .field {
+      width: 100%;
       font: inherit;
       font-size: 13px;
-      border-radius: 10px;
-      padding: 9px 12px;
-      border: 1px solid var(--border);
-      background: #202536;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: rgba(7, 9, 15, 0.85);
+      border: 1px solid var(--border-strong);
       color: var(--text);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    input {
-      background: #10131c;
-      flex: 1;
-      min-width: 140px;
+
+    .field:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.2);
     }
-    button, select { cursor: pointer; }
-    button { transition: transform 0.08s ease, background 0.15s ease; }
-    button:hover:not(:disabled) { background: #2a3147; }
-    button:active:not(:disabled) { transform: translateY(1px); }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .primary {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      border-color: transparent;
+
+    .field::placeholder { color: var(--subtle); }
+
+    .btn {
+      font: inherit;
+      font-size: 13px;
       font-weight: 600;
+      padding: 10px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      white-space: nowrap;
+      transition: transform 0.08s ease, filter 0.15s ease, background 0.15s ease, border-color 0.15s ease;
     }
-    .primary:hover:not(:disabled) { filter: brightness(1.08); }
-    .live {
+
+    .btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #6366f1 55%, var(--accent-2));
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 10px 24px rgba(124, 92, 255, 0.3);
+    }
+
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+
+    .btn-live {
       background: linear-gradient(135deg, #0ea5e9, #10b981);
       border-color: transparent;
-      font-weight: 600;
+      color: #fff;
+      box-shadow: 0 10px 24px rgba(16, 185, 129, 0.26);
+      width: 100%;
     }
-    .danger {
-      background: rgba(255, 77, 109, 0.16);
-      border-color: rgba(255, 77, 109, 0.45);
-      color: #ff99ab;
+
+    .btn-live.connected {
+      background: rgba(251, 113, 133, 0.14);
+      border-color: rgba(251, 113, 133, 0.45);
+      color: #fda4af;
+      box-shadow: none;
     }
+
+    .btn-danger {
+      background: rgba(251, 113, 133, 0.12);
+      border-color: rgba(251, 113, 133, 0.35);
+      color: #fda4af;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(251, 113, 133, 0.22);
+      border-color: rgba(251, 113, 133, 0.6);
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-mic-active {
+      background: rgba(244, 114, 182, 0.18);
+      border-color: rgba(244, 114, 182, 0.6);
+      color: #fbcfe8;
+    }
+
+    /* Quota / API key alert */
+    .alert {
+      display: none;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #fecdd3;
+      background: rgba(251, 113, 133, 0.11);
+      border: 1px solid rgba(251, 113, 133, 0.38);
+      border-radius: 11px;
+      padding: 10px 12px;
+    }
+
+    .alert a { color: #fff; font-weight: 600; }
+
+    /* Viseme Telemetry */
     .meters {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 9px;
     }
+
     .meter {
       display: grid;
-      grid-template-columns: 90px 1fr 44px;
+      grid-template-columns: 84px 1fr 40px;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       font-size: 12px;
     }
-    .meter code { color: #c7d0e6; }
+
+    .meter code {
+      color: #c5d1ec;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+    }
+
     .track {
       height: 7px;
       border-radius: 999px;
-      background: #10131c;
+      background: rgba(7, 9, 15, 0.9);
       border: 1px solid var(--border);
       overflow: hidden;
     }
+
     .fill {
       height: 100%;
       width: 0%;
       border-radius: 999px;
-      background: linear-gradient(90deg, var(--accent), var(--ok));
-      transition: width 0.05s linear;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--ok));
+      transition: width 0.045s linear;
     }
+
+    .fill.sil {
+      background: linear-gradient(90deg, #475569, #64748b);
+    }
+
     .val {
       text-align: right;
       font-variant-numeric: tabular-nums;
       color: var(--muted);
+      font-size: 11.5px;
     }
+
+    .vowel-bar {
+      margin-top: 2px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .vowel-labels {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .vowel-track {
+      position: relative;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(7, 9, 15, 0.9);
+      border: 1px solid var(--border);
+    }
+
+    .vowel-thumb {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: linear-gradient(135deg, var(--accent-3), var(--accent-2));
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.6);
+      transition: left 0.05s linear;
+    }
+
+    /* Compact Event Log */
+    details.log-box {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    details.log-box summary {
+      cursor: pointer;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      user-select: none;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    details.log-box summary::-webkit-details-marker { display: none; }
+
     .log {
+      margin-top: 8px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 11px;
-      color: #a9b4cb;
-      background: #10131c;
+      line-height: 1.5;
+      color: #9fb0cf;
+      background: rgba(7, 9, 15, 0.85);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 8px 10px;
-      height: 105px;
+      padding: 9px 10px;
+      height: 110px;
       overflow-y: auto;
       white-space: pre-wrap;
     }
   </style>
 </head>
 <body>
-  <main class="app">
-    <section class="card stage">
-      <div class="status-pill" id="status">Loading LivLiv Player…</div>
-      <canvas id="avatar-canvas" width="600" height="520"></canvas>
-      <div class="credit">
-        <span>Avatar rigged via <a href="https://livliv.ai" target="_blank" rel="noreferrer">LivLiv</a> · Player: Apache-2.0</span>
-        <label>
-          Avatar:
-          <select id="character-select">
-            <option value="edumind">EduMind AI Tutor (Custom)</option>
-            <option value="v05">Lilith (v05)</option>
-            <option value="v03">Mira (v03)</option>
-            <option value="v07">Stella (v07)</option>
-            <option value="v01">Aster (v01)</option>
-            <option value="k01">Sena (k01)</option>
-          </select>
-        </label>
-      </div>
-    </section>
-
-    <section class="card controls">
-      <div>
-        <h1>gemini-live-lipsync × LivLiv</h1>
-        <p class="sub">
-          Real-time 24&nbsp;kHz PCM16 audio → <code>GeminiLiveLipSyncBridge</code> → <code>@livliv-dev/player</code>
-          <code>mouthOpen</code> &amp; <code>vowel</code> driver.
-        </p>
-      </div>
-
-      <!-- Real Gemini Live API section (client-side only; key stays in browser memory) -->
-      <div class="section">
-        <h2>Real Gemini Live Voice (Bring Your Own Free Key)</h2>
-        <p class="sub" style="margin:0;font-size:12px;">
-          Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" style="color:#b7a8ff;">Google AI Studio</a>, copy &amp; paste below (stays only in your browser). Or click <strong>Simulate PCM16</strong> / <strong>Local Mic Test</strong> below with no key!
-        </p>
-        <div class="row">
-          <input id="api-key" type="password" placeholder="Paste your free or paid Gemini API key" autocomplete="off" />
-          <button id="btn-connect" class="live" disabled>⚡ Connect Gemini Live</button>
-        </div>
-        <div id="quota-warning" style="display:none;font-size:12px;color:#ffb4c2;background:rgba(255,77,109,0.12);border:1px solid rgba(255,77,109,0.35);border-radius:8px;padding:7px 9px;">
-          Key limit reached or unauthorized — get a fresh free API key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" style="color:#ffd1dc;">aistudio.google.com/apikey</a> and paste it above.
-        </div>
-        <div class="row">
-          <input id="prompt-input" type="text" value="Hello! Introduce yourself in one friendly sentence." placeholder="Type a message for the avatar to speak…" />
-          <button id="btn-send" class="primary" disabled>Send</button>
-          <button id="btn-talk-gemini" disabled>🎙️ Talk</button>
+  <div class="shell">
+    <!-- Top Studio Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">G</div>
+        <div class="brand-text">
+          <h1>
+            gemini-live-lipsync
+            <span class="badge">Zero Deps · $0 Extra Fees</span>
+          </h1>
+          <p>Client-side Gemini Live 24 kHz PCM16 → 2.5D / 3D Avatar Lip-Sync Studio</p>
         </div>
       </div>
+      <div class="top-actions">
+        <button class="install-chip" id="btn-copy-install" title="Copy npm install command">
+          <span>$ npm i gemini-live-lipsync</span>
+          <span id="copy-label" style="color:#2dd4bf;">Copy</span>
+        </button>
+        <a class="nav-link" href="https://www.npmjs.com/package/gemini-live-lipsync" target="_blank" rel="noreferrer">npm</a>
+        <a class="nav-link" href="https://github.com/abubokkor-cse/gemini-live-lipsync" target="_blank" rel="noreferrer">GitHub</a>
+      </div>
+    </header>
 
-      <!-- Offline / local test controls -->
-      <div class="section">
-        <h2>Offline / Local Test Controls</h2>
-        <div class="row">
-          <button id="btn-sim" disabled>▶ Simulate PCM16</button>
-          <button id="btn-mic" disabled>🎙️ Local Mic Test</button>
-          <button id="btn-nod" disabled>🙂 Nod</button>
-          <button id="btn-interrupt" class="danger" disabled>⏹ Barge-In Interrupt</button>
+    <!-- Main Studio Layout -->
+    <main class="grid">
+      <!-- Left: Live Avatar Stage + Chat Dock -->
+      <section class="card stage-card">
+        <div class="stage-wrap">
+          <div class="stage-overlay-top">
+            <div class="status-pill">
+              <span class="dot" id="status-dot"></span>
+              <span id="status">Loading avatar…</span>
+            </div>
+            <div class="stage-tools">
+              <select id="character-select" class="glass-select" aria-label="Select Avatar">
+                <option value="edumind">EduMind AI Tutor</option>
+                <option value="v05">Lilith (v05)</option>
+                <option value="v03">Mira (v03)</option>
+                <option value="v07">Stella (v07)</option>
+                <option value="v01">Aster (v01)</option>
+                <option value="k01">Sena (k01)</option>
+              </select>
+              <button id="btn-nod" class="glass-btn" disabled title="Trigger nod action">Nod</button>
+            </div>
+          </div>
+          <canvas id="avatar-canvas" width="700" height="540"></canvas>
         </div>
-      </div>
 
-      <div class="meters" id="meters">
-        <div class="meter"><code>mouthOpen</code><div class="track"><div class="fill" data-k="mouthOpen"></div></div><span class="val" data-v="mouthOpen">0.00</span></div>
-        <div class="meter"><code>jawOpen</code><div class="track"><div class="fill" data-k="jawOpen"></div></div><span class="val" data-v="jawOpen">0.00</span></div>
-        <div class="meter"><code>viseme_aa</code><div class="track"><div class="fill" data-k="viseme_aa"></div></div><span class="val" data-v="viseme_aa">0.00</span></div>
-        <div class="meter"><code>viseme_O</code><div class="track"><div class="fill" data-k="viseme_O"></div></div><span class="val" data-v="viseme_O">0.00</span></div>
-        <div class="meter"><code>viseme_E</code><div class="track"><div class="fill" data-k="viseme_E"></div></div><span class="val" data-v="viseme_E">0.00</span></div>
-        <div class="meter"><code>viseme_sil</code><div class="track"><div class="fill" data-k="viseme_sil"></div></div><span class="val" data-v="viseme_sil">1.00</span></div>
-      </div>
+        <!-- Integrated Voice & Prompt Composer -->
+        <div class="composer">
+          <input
+            id="prompt-input"
+            type="text"
+            value="Hello! Introduce yourself in one friendly sentence."
+            placeholder="Ask the avatar anything…"
+          />
+          <button id="btn-send" class="btn btn-primary" disabled>Send</button>
+          <button id="btn-talk-gemini" class="btn" disabled title="Talk live with your microphone">🎙️ Talk</button>
+          <button id="btn-interrupt" class="btn btn-danger" disabled title="Interrupt speech immediately">⏹ Stop</button>
+        </div>
 
-      <div class="log" id="log"></div>
-    </section>
-  </main>
+        <div class="stage-footer">
+          <span>Rendered in WebGL2 with <a href="https://github.com/livliv-dev/player" target="_blank" rel="noreferrer">@livliv-dev/player</a> (Apache-2.0) · Rigged via <a href="https://livliv.ai" target="_blank" rel="noreferrer">LivLiv</a></span>
+          <span>24 kHz PCM16 · 60 FPS</span>
+        </div>
+      </section>
+
+      <!-- Right: Controls & Real-Time Telemetry -->
+      <aside class="sidebar">
+        <!-- Gemini Live Connection Card -->
+        <section class="card panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Gemini Live Connection</h2>
+            <span style="font-size:11px;color:var(--subtle);">Native Audio</span>
+          </div>
+          <p class="panel-sub">
+            Paste your free key from
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio</a>
+            (stays only in your browser) to talk live, or use <strong>Simulate Speech</strong> / <strong>Local Mic</strong> below with no key.
+          </p>
+          <input
+            id="api-key"
+            class="field"
+            type="password"
+            placeholder="Paste your free or paid Gemini API key"
+            autocomplete="off"
+          />
+          <button id="btn-connect" class="btn btn-live" disabled>⚡ Connect Gemini Live</button>
+
+          <div id="quota-warning" class="alert">
+            <strong>Gemini API key required or quota limit reached.</strong><br />
+            Get a free key in 30 seconds:<br />
+            1. Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">aistudio.google.com/apikey</a><br />
+            2. Click <strong>Create API key</strong> (free tier works)<br />
+            3. Copy, paste above, and click <strong>Connect</strong>.
+          </div>
+        </section>
+
+        <!-- Instant No-Key Test Card -->
+        <section class="card panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Instant Local Test</h2>
+            <span style="font-size:11px;color:var(--subtle);">No API key needed</span>
+          </div>
+          <div class="btn-row">
+            <button id="btn-sim" class="btn" disabled>▶ Simulate Speech</button>
+            <button id="btn-mic" class="btn" disabled>🎙️ Local Mic</button>
+          </div>
+        </section>
+
+        <!-- Real-Time Viseme Telemetry -->
+        <section class="card panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Real-Time Visemes</h2>
+            <span style="font-size:11px;color:var(--ok);">ARKit / Oculus</span>
+          </div>
+          <div class="meters" id="meters">
+            <div class="meter"><code>mouthOpen</code><div class="track"><div class="fill" data-k="mouthOpen"></div></div><span class="val" data-v="mouthOpen">0.00</span></div>
+            <div class="meter"><code>jawOpen</code><div class="track"><div class="fill" data-k="jawOpen"></div></div><span class="val" data-v="jawOpen">0.00</span></div>
+            <div class="meter"><code>viseme_aa</code><div class="track"><div class="fill" data-k="viseme_aa"></div></div><span class="val" data-v="viseme_aa">0.00</span></div>
+            <div class="meter"><code>viseme_O</code><div class="track"><div class="fill" data-k="viseme_O"></div></div><span class="val" data-v="viseme_O">0.00</span></div>
+            <div class="meter"><code>viseme_E</code><div class="track"><div class="fill" data-k="viseme_E"></div></div><span class="val" data-v="viseme_E">0.00</span></div>
+            <div class="meter"><code>viseme_sil</code><div class="track"><div class="fill sil" data-k="viseme_sil" style="width:100%;"></div></div><span class="val" data-v="viseme_sil">1.00</span></div>
+          </div>
+
+          <div class="vowel-bar">
+            <div class="vowel-labels">
+              <span>Round (O / U)</span>
+              <span id="vowel-val">Vowel: 0.00</span>
+              <span>Wide (E / S)</span>
+            </div>
+            <div class="vowel-track">
+              <div class="vowel-thumb" id="vowel-thumb"></div>
+            </div>
+          </div>
+
+          <details class="log-box">
+            <summary>
+              <span>Session Activity Log</span>
+              <span style="color:var(--subtle);font-weight:400;">Toggle ▾</span>
+            </summary>
+            <div class="log" id="log"></div>
+          </details>
+        </section>
+      </aside>
+    </main>
+  </div>
 
   <script type="module">
     import { Player } from 'https://esm.sh/@livliv-dev/player';
     import {
-      GeminiLiveLipSyncBridge,
+      createGeminiLiveAssistant,
       createLivLivDriver,
-      createPcm16Player,
     } from '../src/index.js';
 
-    const GEMINI_LIVE_MODEL = 'models/gemini-2.5-flash-native-audio-preview-12-2025';
     const AVATAR_URLS = {
       edumind: './assets/edumind-avatar.livliv',
       v05: 'https://livliv-dev.github.io/player/characters/v05.livliv',
@@ -290,6 +755,7 @@
 
     const canvas = document.getElementById('avatar-canvas');
     const statusEl = document.getElementById('status');
+    const statusDot = document.getElementById('status-dot');
     const charSelect = document.getElementById('character-select');
     const apiKeyInput = document.getElementById('api-key');
     const quotaWarningEl = document.getElementById('quota-warning');
@@ -301,12 +767,29 @@
     const btnInterrupt = document.getElementById('btn-interrupt');
     const btnMic = document.getElementById('btn-mic');
     const btnNod = document.getElementById('btn-nod');
+    const btnCopyInstall = document.getElementById('btn-copy-install');
+    const copyLabel = document.getElementById('copy-label');
+    const vowelThumb = document.getElementById('vowel-thumb');
+    const vowelVal = document.getElementById('vowel-val');
     const logEl = document.getElementById('log');
+
+    function setStatus(text, mode = 'ready') {
+      statusEl.textContent = text;
+      statusDot.className = `dot ${mode}`;
+    }
 
     function log(msg) {
       const ts = new Date().toLocaleTimeString();
       logEl.textContent = `[${ts}] ${msg}\n` + logEl.textContent;
     }
+
+    btnCopyInstall.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText('npm i gemini-live-lipsync');
+        copyLabel.textContent = 'Copied!';
+        setTimeout(() => { copyLabel.textContent = 'Copy'; }, 1600);
+      } catch {}
+    });
 
     function updateMeters(weights) {
       for (const [k, v] of Object.entries(weights)) {
@@ -315,147 +798,106 @@
         if (fill) fill.style.width = `${Math.round(v * 100)}%`;
         if (val) val.textContent = v.toFixed(2);
       }
+      const vowel = Math.max(-1, Math.min(1, ((weights.viseme_E || 0) - (weights.viseme_O || 0)) * 2));
+      vowelThumb.style.left = `${((vowel + 1) / 2) * 100}%`;
+      vowelVal.textContent = `Vowel: ${vowel >= 0 ? '+' : ''}${vowel.toFixed(2)}`;
     }
 
-    // 1. Create LivLiv WebGL2 Player + built-in createLivLivDriver helper
+    // 1. LivLiv WebGL2 Player + 1-line lip-sync driver
     const player = new Player(canvas);
     const livliv = createLivLivDriver({ order: 10, responseSpeed: 18, vowelGain: 2 });
     player.use(livliv.driver);
 
-    // 2. Create GeminiLiveLipSyncBridge + synchronized Web Audio PCM16 player
-    const bridge = new GeminiLiveLipSyncBridge({
-      sampleRate: 24000,
-      smoothing: 0.25,
-      gain: 3.8,
+    // 2. All-in-one Gemini Live Voice + Lip-Sync Assistant
+    const assistant = createGeminiLiveAssistant({
+      systemInstruction: 'You are a friendly, concise AI virtual tutor.',
       onVisemeFrame(weights) {
         livliv.onVisemeFrame(weights);
         updateMeters(weights);
       },
+      onStateChange(state, detail) {
+        if (state === 'connecting') {
+          setStatus('Connecting to Gemini Live…', '');
+        } else if (state === 'connected') {
+          setStatus('Gemini Live Connected', 'ready');
+          btnConnect.textContent = 'Disconnect Gemini Live';
+          btnConnect.classList.add('connected');
+          btnSend.disabled = false;
+          btnTalkGemini.disabled = false;
+        } else if (state === 'speaking') {
+          setStatus('Speaking (Gemini Live)', 'speaking');
+        } else if (state === 'listening') {
+          setStatus('Listening (Live Mic)', 'speaking');
+        } else if (state === 'interrupted') {
+          setStatus('Interrupted (barge-in)', 'ready');
+        } else if (state === 'error') {
+          quotaWarningEl.style.display = 'block';
+          setStatus('Connection failed', 'error');
+          apiKeyInput.focus();
+        } else if (state === 'closed' || state === 'idle') {
+          if (
+            state === 'closed' &&
+            detail &&
+            (detail.code === 1008 || detail.code === 1011 || /quota|key|exceeded|denied|limit|expired/i.test(detail.reason || ''))
+          ) {
+            quotaWarningEl.style.display = 'block';
+            apiKeyInput.focus();
+          }
+          btnConnect.textContent = '⚡ Connect Gemini Live';
+          btnConnect.classList.remove('connected');
+          btnSend.disabled = true;
+          btnTalkGemini.disabled = true;
+          btnTalkGemini.textContent = '🎙️ Talk';
+          btnTalkGemini.classList.remove('btn-mic-active');
+          setStatus(`Ready · ${charSelect.options[charSelect.selectedIndex].text}`, 'ready');
+        }
+      },
+      onError(err) {
+        log(`Error: ${err.message}`);
+      },
     });
-    const audioPlayer = createPcm16Player({ bridge, sampleRate: 24000, sliceDurationMs: 40 });
+
+    const { bridge, audioPlayer } = assistant;
 
     window.__demo = {
       player,
+      assistant,
       bridge,
       audioPlayer,
       getMouthState: () => livliv.getState(),
     };
 
-    // 3. Real Gemini Live WebSocket client
-    let geminiWs = null;
-    let geminiMicStream = null;
-    let geminiMicProcessor = null;
-
-    function disconnectGemini() {
-      stopGeminiMic();
-      if (geminiWs) {
-        geminiWs.close();
-        geminiWs = null;
-      }
-      btnConnect.textContent = '⚡ Connect Gemini Live';
-      btnSend.disabled = true;
-      btnTalkGemini.disabled = true;
-      statusEl.textContent = `Ready · ${charSelect.value}`;
-    }
-
-    btnConnect.addEventListener('click', () => {
-      if (geminiWs) {
-        disconnectGemini();
+    btnConnect.addEventListener('click', async () => {
+      if (assistant.isConnected()) {
+        await assistant.disconnect();
         log('Disconnected from Gemini Live');
         return;
       }
-      const key = apiKeyInput.value.trim();
-      if (!key) {
+      const userKey = apiKeyInput.value.trim();
+      if (!userKey) {
         quotaWarningEl.style.display = 'block';
-        log('Paste your free Gemini API key from aistudio.google.com/apikey first.');
         apiKeyInput.focus();
+        log('Paste your free Gemini API key from aistudio.google.com/apikey first.');
         return;
       }
       quotaWarningEl.style.display = 'none';
-      audioPlayer.ensureContext();
-      statusEl.textContent = 'Connecting to Gemini Live…';
-      log(`Connecting WebSocket (${GEMINI_LIVE_MODEL})…`);
-
-      const wsUrl =
-        `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(key)}`;
-      const ws = new WebSocket(wsUrl);
-      geminiWs = ws;
-
-      ws.addEventListener('open', () => {
-        ws.send(JSON.stringify({
-          setup: {
-            model: GEMINI_LIVE_MODEL,
-            generationConfig: { responseModalities: ['AUDIO'] },
-          },
-        }));
-      });
-
-      ws.addEventListener('message', async (ev) => {
-        const raw = typeof ev.data === 'string' ? ev.data : await ev.data.text();
-        const msg = JSON.parse(raw);
-
-        if (msg.setupComplete) {
-          statusEl.textContent = 'Gemini Live Connected';
-          btnConnect.textContent = '🔌 Disconnect Gemini';
-          btnSend.disabled = false;
-          btnTalkGemini.disabled = false;
-          log('Gemini Live setup complete! Type a prompt or click 🎙️ Talk.');
-          return;
-        }
-
-        const sc = msg.serverContent;
-        if (!sc) return;
-
-        if (sc.interrupted) {
-          audioPlayer.interrupt();
-          log('Gemini Live barge-in → interrupted');
-          return;
-        }
-
-        for (const part of sc.modelTurn?.parts || []) {
-          if (part.inlineData?.data && (part.inlineData.mimeType || '').startsWith('audio/pcm')) {
-            statusEl.textContent = 'Gemini Live Speaking…';
-            audioPlayer.pushBase64Pcm16(part.inlineData.data);
-          }
-        }
-
-        if (sc.turnComplete) {
-          audioPlayer.endTurn(() => {
-            statusEl.textContent = geminiWs?.readyState === WebSocket.OPEN
-              ? 'Gemini Live Connected'
-              : `Ready · ${charSelect.value}`;
-            log('Turn complete → bridge.endTurn()');
-          });
-        }
-      });
-
-      ws.addEventListener('error', () => {
+      log('Connecting to Gemini Live…');
+      try {
+        await assistant.connect(userKey);
+        log('Gemini Live connected! Send a prompt or click 🎙️ Talk.');
+      } catch (err) {
         quotaWarningEl.style.display = 'block';
-        log('Gemini Live WebSocket error (check API key / quota).');
-      });
-
-      ws.addEventListener('close', (ev) => {
-        if (ev.code === 1008 || ev.code === 1011 || /quota|key|exceeded|denied/i.test(ev.reason || '')) {
-          quotaWarningEl.style.display = 'block';
-        }
-        log(`Gemini Live closed (code=${ev.code}${ev.reason ? `, ${ev.reason}` : ''})`);
-        disconnectGemini();
-      });
+        apiKeyInput.focus();
+        log(`Connection failed: ${err.message}`);
+      }
     });
 
     function sendGeminiPrompt() {
-      if (!geminiWs || geminiWs.readyState !== WebSocket.OPEN) return;
+      if (!assistant.isConnected()) return;
       const text = promptInput.value.trim();
       if (!text) return;
-      audioPlayer.ensureContext();
-      audioPlayer.interrupt();
-      geminiWs.send(JSON.stringify({
-        clientContent: {
-          turns: [{ role: 'user', parts: [{ text }] }],
-          turnComplete: true,
-        },
-      }));
-      statusEl.textContent = 'Waiting for Gemini Live…';
+      assistant.sendText(text);
+      setStatus('Thinking…', '');
       log(`You: ${text}`);
     }
 
@@ -464,73 +906,44 @@
       if (e.key === 'Enter') sendGeminiPrompt();
     });
 
-    function stopGeminiMic() {
-      if (geminiMicProcessor) {
-        geminiMicProcessor.disconnect();
-        geminiMicProcessor = null;
-      }
-      if (geminiMicStream) {
-        geminiMicStream.getTracks().forEach((t) => t.stop());
-        geminiMicStream = null;
-      }
-      btnTalkGemini.textContent = '🎙️ Talk';
-    }
-
-    // Stream 16kHz PCM16 microphone audio into Gemini Live realtimeInput
     btnTalkGemini.addEventListener('click', async () => {
-      if (geminiMicStream) {
-        stopGeminiMic();
+      if (assistant.isMicActive()) {
+        assistant.stopMic();
+        btnTalkGemini.textContent = '🎙️ Talk';
+        btnTalkGemini.classList.remove('btn-mic-active');
+        setStatus('Gemini Live Connected', 'ready');
         log('Stopped Gemini Live mic');
         return;
       }
-      if (!geminiWs || geminiWs.readyState !== WebSocket.OPEN) return;
       try {
-        geminiMicStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const micCtx = new AudioContext({ sampleRate: 16000 });
-        const source = micCtx.createMediaStreamSource(geminiMicStream);
-        geminiMicProcessor = micCtx.createScriptProcessor(2048, 1, 1);
-        geminiMicProcessor.onaudioprocess = (e) => {
-          if (!geminiWs || geminiWs.readyState !== WebSocket.OPEN) return;
-          const floats = e.inputBuffer.getChannelData(0);
-          const bytes = new Uint8Array(floats.length * 2);
-          const view = new DataView(bytes.buffer);
-          for (let i = 0; i < floats.length; i += 1) {
-            const c = Math.max(-1, Math.min(1, floats[i]));
-            view.setInt16(i * 2, Math.round(c * 32767), true);
-          }
-          let bin = '';
-          for (let i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]);
-          geminiWs.send(JSON.stringify({
-            realtimeInput: {
-              mediaChunks: [{ mimeType: 'audio/pcm;rate=16000', data: btoa(bin) }],
-            },
-          }));
-        };
-        source.connect(geminiMicProcessor);
-        geminiMicProcessor.connect(micCtx.destination);
+        await assistant.startMic();
         btnTalkGemini.textContent = '⏹ Mute';
-        log('Mic streaming 16kHz PCM16 → Gemini Live! Speak naturally.');
+        btnTalkGemini.classList.add('btn-mic-active');
+        log('Mic streaming 16kHz PCM16 → Gemini Live!');
       } catch (err) {
         log(`Mic error: ${err.message}`);
       }
     });
 
-    // 4. Load character + offline simulation + local mic test
+    // Load character + offline simulation + local mic test
     async function loadCharacter(id) {
-      statusEl.textContent = `Loading ${id}…`;
+      setStatus(`Loading ${id}…`, '');
       [btnConnect, btnSim, btnInterrupt, btnMic, btnNod].forEach((b) => { b.disabled = true; });
       const url = AVATAR_URLS[id] || AVATAR_URLS.edumind;
       await player.load(url);
-      statusEl.textContent = geminiWs?.readyState === WebSocket.OPEN
-        ? 'Gemini Live Connected'
-        : `Ready · ${id}`;
+      setStatus(
+        assistant.isConnected()
+          ? 'Gemini Live Connected'
+          : `Ready · ${charSelect.options[charSelect.selectedIndex].text}`,
+        'ready'
+      );
       [btnConnect, btnSim, btnInterrupt, btnMic, btnNod].forEach((b) => { b.disabled = false; });
       log(`Loaded avatar: ${id}`);
     }
 
     charSelect.addEventListener('change', () => {
       loadCharacter(charSelect.value).catch((err) => {
-        statusEl.textContent = `Load error: ${err.message}`;
+        setStatus('Load error', 'error');
         log(`Error: ${err.message}`);
       });
     });
@@ -557,7 +970,7 @@
 
     btnSim.addEventListener('click', () => {
       audioPlayer.interrupt();
-      statusEl.textContent = 'Simulating PCM16…';
+      setStatus('Simulating Speech…', 'speaking');
       log('Running simulated 24kHz PCM16 speech');
       const pattern = [
         [190, 0.36, 0.08], [180, 0.42, 0.05], [520, 0.28, 0.65], [140, 0.02, 0.0],
@@ -568,15 +981,14 @@
         audioPlayer.pushPcm16(makeSpeechChunkBytes(24000, 140, freq, amp, noise));
       }
       audioPlayer.endTurn(() => {
-        statusEl.textContent = `Ready · ${charSelect.value}`;
+        setStatus(`Ready · ${charSelect.options[charSelect.selectedIndex].text}`, 'ready');
         log('Turn complete → bridge.endTurn()');
       });
     });
 
     btnInterrupt.addEventListener('click', () => {
-      audioPlayer.interrupt();
-      statusEl.textContent = 'Interrupted (barge-in)';
-      log('User barge-in → audioPlayer.interrupt() (queue flushed, mouth closed)');
+      assistant.interrupt();
+      log('User barge-in → assistant.interrupt()');
     });
 
     let localMicStream = null;
@@ -588,8 +1000,9 @@
         localMicStream = null;
         localMicProcessor = null;
         bridge.endTurn();
-        btnMic.textContent = '🎙️ Local Mic Test';
-        statusEl.textContent = `Ready · ${charSelect.value}`;
+        btnMic.textContent = '🎙️ Local Mic';
+        btnMic.classList.remove('btn-mic-active');
+        setStatus(`Ready · ${charSelect.options[charSelect.selectedIndex].text}`, 'ready');
         log('Stopped local mic');
         return;
       }
@@ -610,8 +1023,9 @@
         };
         source.connect(localMicProcessor);
         localMicProcessor.connect(ctx.destination);
-        btnMic.textContent = '⏹ Stop Local Mic';
-        statusEl.textContent = 'Local Mic Active';
+        btnMic.textContent = '⏹ Stop Mic';
+        btnMic.classList.add('btn-mic-active');
+        setStatus('Local Mic Active', 'speaking');
         log('Local mic → PCM16 → GeminiLiveLipSyncBridge');
       } catch (err) {
         log(`Mic error: ${err.message}`);
@@ -619,7 +1033,7 @@
     });
 
     loadCharacter(charSelect.value).catch((err) => {
-      statusEl.textContent = `Load error: ${err.message}`;
+      setStatus('Load error', 'error');
       log(`Error loading character: ${err.message}`);
     });
   </script>

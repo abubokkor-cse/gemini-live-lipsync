@@ -953,6 +953,42 @@
       log('Triggered player.act("nod")');
     });
 
+    const DEMO_VOICE_URL = './assets/demo-intro.wav';
+    let cachedDemoVoicePcm = null;
+
+    function extractWavPcm16(arrayBuffer) {
+      const view = new DataView(arrayBuffer);
+      if (view.byteLength < 44) {
+        throw new Error('Invalid WAV file');
+      }
+      // Locate the 'data' subchunk safely
+      let offset = 12;
+      while (offset + 8 <= view.byteLength) {
+        const id = String.fromCharCode(
+          view.getUint8(offset),
+          view.getUint8(offset + 1),
+          view.getUint8(offset + 2),
+          view.getUint8(offset + 3)
+        );
+        const size = view.getUint32(offset + 4, true);
+        if (id === 'data') {
+          const end = Math.min(offset + 8 + size, view.byteLength);
+          return new Uint8Array(arrayBuffer, offset + 8, end - (offset + 8));
+        }
+        offset += 8 + size + (size % 2);
+      }
+      return new Uint8Array(arrayBuffer, 44);
+    }
+
+    async function loadDemoVoicePcm() {
+      if (cachedDemoVoicePcm) return cachedDemoVoicePcm;
+      const res = await fetch(DEMO_VOICE_URL);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const buf = await res.arrayBuffer();
+      cachedDemoVoicePcm = extractWavPcm16(buf);
+      return cachedDemoVoicePcm;
+    }
+
     function makeSpeechChunkBytes(sampleRate, durationMs, freqHz, amplitude, noiseMix) {
       const count = Math.floor((sampleRate * durationMs) / 1000);
       const bytes = new Uint8Array(count * 2);
@@ -968,20 +1004,38 @@
       return bytes;
     }
 
-    btnSim.addEventListener('click', () => {
+    btnSim.addEventListener('click', async () => {
+      audioPlayer.ensureContext();
       audioPlayer.interrupt();
-      setStatus('Simulating Speech…', 'speaking');
-      log('Running simulated 24kHz PCM16 speech');
-      const pattern = [
-        [190, 0.36, 0.08], [180, 0.42, 0.05], [520, 0.28, 0.65], [140, 0.02, 0.0],
-        [210, 0.45, 0.10], [480, 0.30, 0.55], [170, 0.40, 0.05], [140, 0.01, 0.0],
-        [230, 0.48, 0.12], [560, 0.32, 0.70], [185, 0.38, 0.06], [165, 0.30, 0.08],
-      ];
-      for (const [freq, amp, noise] of pattern) {
-        audioPlayer.pushPcm16(makeSpeechChunkBytes(24000, 140, freq, amp, noise));
+      setStatus('Playing Gemini Voice Demo…', 'speaking');
+
+      try {
+        const pcmBytes = await loadDemoVoicePcm();
+        log(`Playing recorded Gemini Live voice (${(pcmBytes.byteLength / (24000 * 2)).toFixed(1)}s, 24 kHz PCM16)`);
+        // Stream in 240 ms chunks just like live Gemini WebSocket frames
+        const chunkBytes = 24000 * 2 * 0.24;
+        for (let offset = 0; offset < pcmBytes.byteLength; offset += chunkBytes) {
+          audioPlayer.pushPcm16(pcmBytes.subarray(offset, offset + chunkBytes));
+        }
+      } catch (err) {
+        log(`Voice file unavailable (${err.message}); falling back to synthetic speech`);
+        const pattern = [
+          [190, 0.36, 0.08], [180, 0.42, 0.05], [520, 0.28, 0.65], [140, 0.02, 0.0],
+          [210, 0.45, 0.10], [480, 0.30, 0.55], [170, 0.40, 0.05], [140, 0.01, 0.0],
+          [230, 0.48, 0.12], [560, 0.32, 0.70], [185, 0.38, 0.06], [165, 0.30, 0.08],
+        ];
+        for (const [freq, amp, noise] of pattern) {
+          audioPlayer.pushPcm16(makeSpeechChunkBytes(24000, 140, freq, amp, noise));
+        }
       }
+
       audioPlayer.endTurn(() => {
-        setStatus(`Ready · ${charSelect.options[charSelect.selectedIndex].text}`, 'ready');
+        setStatus(
+          assistant.isConnected()
+            ? 'Gemini Live Connected'
+            : `Ready · ${charSelect.options[charSelect.selectedIndex].text}`,
+          'ready'
+        );
         log('Turn complete → bridge.endTurn()');
       });
     });

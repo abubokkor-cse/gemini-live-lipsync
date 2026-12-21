@@ -79,6 +79,37 @@ Run `npm i gemini-live-lipsync` and build a complete browser-based real-time tal
 ## Avatar Engine Examples
 
 <details>
+<summary><strong>React / Next.js Hook (<code>gemini-live-lipsync/react</code>)</strong></summary>
+
+```jsx
+import { useGeminiLiveAssistant } from 'gemini-live-lipsync/react';
+
+export function TalkingAssistant({ apiKey }) {
+  const { state, isConnected, isMicActive, visemes, connect, disconnect, sendText, startMic, stopMic, interrupt } =
+    useGeminiLiveAssistant({
+      systemInstruction: 'You are a helpful, friendly AI assistant.',
+      // updateVisemeState: false, // optional: drive a 3D mesh via onVisemeFrame with 0 React re-renders
+    });
+
+  return (
+    <div>
+      <p>Status: {state} · Mouth: {visemes.mouthOpen.toFixed(2)}</p>
+      <button onClick={() => (isConnected ? disconnect() : connect(apiKey))}>
+        {isConnected ? 'Disconnect' : 'Connect'}
+      </button>
+      <button onClick={() => sendText('Say hello in one sentence!')} disabled={!isConnected}>Send</button>
+      <button onClick={() => (isMicActive ? stopMic() : startMic())} disabled={!isConnected}>
+        {isMicActive ? 'Mute' : 'Talk'}
+      </button>
+      <button onClick={interrupt} disabled={!isConnected}>Stop</button>
+    </div>
+  );
+}
+```
+
+</details>
+
+<details>
 <summary><strong>Three.js / Ready Player Me / VRM (3D Morph Targets)</strong></summary>
 
 ```js
@@ -175,6 +206,10 @@ const audioPlayer = createPcm16Player({ bridge, sampleRate: 24000 });
 
 ## API Reference
 
+- **React Hook (`v1.2.0+`, optional `react >= 18` peer):**
+  - `import { useGeminiLiveAssistant } from 'gemini-live-lipsync/react'`
+  - Returns `{ state, isConnected, isSpeaking, isListening, isMicActive, visemes, amplitude, error, connect, disconnect, sendText, startMic, stopMic, interrupt, assistant }`
+  - Pass `updateVisemeState: false` when driving a 3D/2.5D avatar directly inside `onVisemeFrame` at 60 FPS to skip per-slice React re-renders.
 - **All-in-One Assistant (`v1.1.0+`):**
   - `createGeminiLiveAssistant(options)` → `{ connect, sendText, startMic, stopMic, interrupt, disconnect, isConnected, isMicActive, bridge, audioPlayer }`
     - Supports `apiKey` (or `wsUrl` for a backend proxy), `model`, `systemInstruction`, `voiceName`, `avatar`, `onVisemeFrame`, `onStateChange`, `onText`, `onError`.

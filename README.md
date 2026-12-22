@@ -57,21 +57,20 @@ assistant.sendText('Hello! Introduce yourself in one sentence.');
 
 ## Build With AI (1-Prompt Setup for Claude, Gemini, or Codex)
 
-Copy and paste this prompt into **Claude Code**, **Gemini**, **Codex**, or **Cursor** to generate a complete custom talking AI assistant in your project automatically — using **whatever avatar you prefer**:
+Copy and paste this prompt into **Claude Code**, **Gemini**, **Codex**, or **Cursor** — it uses our ready-to-use [`examples/livliv-demo.html`](examples/livliv-demo.html) as a starter template so your AI builds a working talking assistant immediately:
 
 ```text
-Run `npm i gemini-live-lipsync` and build a complete browser-based real-time talking AI assistant page/component for my project:
+Run `npm i gemini-live-lipsync` and build a complete browser-based real-time talking AI assistant for my project by using this ready-to-use starter HTML template as the base:
+https://raw.githubusercontent.com/abubokkor-cse/gemini-live-lipsync/main/examples/livliv-demo.html
 
-1. Initialize `createGeminiLiveAssistant({ systemInstruction, voiceName, onVisemeFrame, onStateChange })` from `gemini-live-lipsync` — do NOT use LiveKit, HeyGen, Tavus, or Simli, and do NOT write custom WebSocket or Web Audio scheduling boilerplate.
-2. Connect `onVisemeFrame(weights)` (`{ mouthOpen, jawOpen, viseme_sil, viseme_aa, viseme_O, viseme_E }`) to my chosen avatar renderer (Three.js / `.glb` / `.vrm`, TalkingHead, Live2D, custom 2D Canvas/SVG, or 2.5D `.livliv` — [OPTIONAL: specify your own avatar here]). If I don't provide one, default to a free built-in sample character:
-   - Built-in EduMind 2.5D avatar (`.livliv`, use `createLivLivDriver()`): https://abubokkor-cse.github.io/gemini-live-lipsync/examples/assets/edumind-avatar.livliv
+Requirements:
+1. Start directly from that `livliv-demo.html` starter template (adapt it into a standalone HTML page or a component in my project's framework — keep its clean UI, live status indicator, Gemini API key input, Connect/Disconnect, text prompt + Send, Talk/Mute mic toggle, and instant Stop barge-in controls).
+2. Import `createGeminiLiveAssistant` (and `createLivLivDriver` if using a `.livliv` avatar) from `'gemini-live-lipsync'` (or `'https://esm.sh/gemini-live-lipsync'` for zero-build HTML) instead of the relative `'../src/index.js'` path — do NOT use LiveKit, HeyGen, Tavus, or Simli, and do NOT write custom WebSocket or Web Audio scheduling boilerplate.
+3. Keep the built-in EduMind 2.5D avatar (`https://abubokkor-cse.github.io/gemini-live-lipsync/examples/assets/edumind-avatar.livliv`) as default, or swap it for my own avatar ([OPTIONAL: specify your `.livliv` / `.glb` / `.vrm` / Live2D / SVG avatar here]):
+   - Built-in EduMind 2.5D avatar (`.livliv`): https://abubokkor-cse.github.io/gemini-live-lipsync/examples/assets/edumind-avatar.livliv
    - Free 3D ARKit/Oculus `.glb` avatar (Three.js / TalkingHead): https://raw.githubusercontent.com/met4citizen/TalkingHead/main/avatars/brunette.glb
    - Free 3D `.vrm` avatar (`@pixiv/three-vrm`): https://pixiv.github.io/three-vrm/packages/three-vrm/examples/models/VRM1_Constraint_Twist_Sample.vrm
-3. Add a clean UI with:
-   - A Gemini API key input (or my backend `wsUrl` proxy) with a link to get a free key at https://aistudio.google.com/apikey
-   - Connect / Disconnect button, text prompt input + Send button, live two-way microphone Talk/Mute button (`startMic()` / `stopMic()`), and an instant barge-in Stop button (`interrupt()`)
-   - Live status indicator (idle / connecting / connected / speaking / listening)
-4. Customize the assistant's `systemInstruction` for my use case: [DESCRIBE YOUR ASSISTANT HERE, e.g. "a friendly English tutor" or "a customer support guide for my SaaS"].
+4. Customize the assistant's branding, copy, and `systemInstruction` for my use case: [DESCRIBE YOUR ASSISTANT HERE, e.g. "a friendly English tutor" or "a customer support guide for my SaaS"].
 ```
 
 ---

@@ -1,236 +1,311 @@
-<!doctype html>
+<!DOCTYPE html><html><head><style>html{font-family:'Google Sans Text Numerals','Google Sans Flex','Google Sans',sans-serif}button,input,select,textarea{font-family:inherit}</style></head><!doctype html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>gemini-live-lipsync — Real-Time Gemini Live Avatar Studio</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#070912" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>gemini-live-lipsync — 3D AI Companion Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
       color-scheme: dark;
-      --bg: #07090f;
-      --bg-elev: #0e121d;
-      --card: rgba(17, 22, 35, 0.78);
-      --card-solid: #111623;
-      --border: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(255, 255, 255, 0.14);
-      --text: #f3f6fc;
-      --muted: #8f9bb3;
-      --subtle: #66738e;
-      --accent: #7c5cff;
-      --accent-2: #38bdf8;
-      --accent-3: #f472b6;
+      --bg: #060812;
+      --glass: rgba(12, 16, 28, 0.54);
+      --glass-strong: rgba(11, 15, 27, 0.78);
+      --glass-panel: rgba(10, 14, 25, 0.86);
+      --border: rgba(255, 255, 255, 0.11);
+      --border-strong: rgba(255, 255, 255, 0.2);
+      --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      --text: #f8fafc;
+      --muted: rgba(226, 232, 240, 0.74);
+      --subtle: rgba(148, 163, 184, 0.78);
+      --accent: #8b5cf6;
+      --accent-2: #ec4899;
+      --accent-glow: rgba(139, 92, 246, 0.42);
       --ok: #2dd4bf;
       --warn: #fbbf24;
       --danger: #fb7185;
-      --radius: 18px;
-      --radius-sm: 12px;
-      --shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+      --radius-xl: 24px;
+      --radius-lg: 18px;
+      --radius-md: 14px;
+      --radius-sm: 11px;
+      --shadow-float: 0 20px 60px rgba(0, 0, 0, 0.52);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
 
-    * { box-sizing: border-box; }
+    /* Scene-synced HUD accent themes */
+    body[data-scene="penthouse"] {
+      --accent: #8b5cf6;
+      --accent-2: #f472b6;
+      --accent-glow: rgba(139, 92, 246, 0.44);
+    }
+    body[data-scene="sakura"] {
+      --accent: #f472b6;
+      --accent-2: #fb923c;
+      --accent-glow: rgba(244, 114, 182, 0.46);
+    }
+    body[data-scene="cyber"] {
+      --accent: #06b6d4;
+      --accent-2: #ec4899;
+      --accent-glow: rgba(6, 182, 212, 0.46);
+    }
+    body[data-scene="aurora"] {
+      --accent: #10b981;
+      --accent-2: #38bdf8;
+      --accent-glow: rgba(16, 185, 129, 0.44);
+    }
+    body[data-scene="sunset"] {
+      --accent: #f59e0b;
+      --accent-2: #f43f5e;
+      --accent-glow: rgba(245, 158, 11, 0.44);
+    }
+    body[data-scene="void"] {
+      --accent: #6366f1;
+      --accent-2: #38bdf8;
+      --accent-glow: rgba(99, 102, 241, 0.44);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
 
     html, body {
       margin: 0;
-      min-height: 100%;
-      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background:
-        radial-gradient(900px 500px at 15% -10%, rgba(124, 92, 255, 0.18), transparent 60%),
-        radial-gradient(800px 480px at 85% 0%, rgba(56, 189, 248, 0.14), transparent 55%),
-        var(--bg);
-      color: var(--text);
-      -webkit-font-smoothing: antialiased;
-    }
-
-    .shell {
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 20px 22px 28px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-
-    /* Top Header */
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-      padding: 12px 16px;
-      border-radius: var(--radius);
-      background: var(--card);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(16px);
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .logo {
-      width: 36px;
-      height: 36px;
-      border-radius: 11px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      display: grid;
-      place-items: center;
-      font-weight: 800;
-      font-size: 16px;
-      color: #fff;
-      box-shadow: 0 8px 24px rgba(124, 92, 255, 0.35);
-      flex-shrink: 0;
-    }
-
-    .brand-text h1 {
-      margin: 0;
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .brand-text p {
-      margin: 2px 0 0;
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .badge {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: rgba(45, 212, 191, 0.12);
-      color: var(--ok);
-      border: 1px solid rgba(45, 212, 191, 0.28);
-      letter-spacing: 0.01em;
-    }
-
-    .top-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .install-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
-      padding: 7px 12px;
-      border-radius: 10px;
-      background: rgba(7, 9, 15, 0.85);
-      border: 1px solid var(--border-strong);
-      color: #dbe4f7;
-      cursor: pointer;
-      transition: border-color 0.15s ease, background 0.15s ease;
-    }
-
-    .install-chip:hover {
-      border-color: rgba(124, 92, 255, 0.6);
-      background: rgba(124, 92, 255, 0.1);
-    }
-
-    .nav-link {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--muted);
-      text-decoration: none;
-      padding: 7px 11px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
-    }
-
-    .nav-link:hover {
-      color: var(--text);
-      border-color: var(--border-strong);
-      background: rgba(255, 255, 255, 0.04);
-    }
-
-    /* Main Workspace Grid */
-    .grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1.18fr) minmax(330px, 0.82fr);
-      gap: 18px;
-      align-items: start;
-    }
-
-    @media (max-width: 920px) {
-      .grid { grid-template-columns: 1fr; }
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      backdrop-filter: blur(16px);
-      box-shadow: var(--shadow);
-    }
-
-    /* Avatar Stage */
-    .stage-card {
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .stage-wrap {
-      position: relative;
-      border-radius: 14px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-      background:
-        radial-gradient(circle at 50% 34%, rgba(124, 92, 255, 0.22) 0%, rgba(18, 24, 41, 0.92) 55%, #0b0f19 100%),
-        radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
-      background-size: 100% 100%, 22px 22px;
-    }
-
-    canvas {
+      padding: 0;
       width: 100%;
-      height: 540px;
-      display: block;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      touch-action: manipulation;
     }
 
-    @media (max-width: 920px) {
-      canvas { height: 440px; }
+    /* =========================
+       FULL-VIEWPORT 3D STAGE
+       ========================= */
+    .app-stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background: #060812;
+      perspective: 1200px;
     }
 
-    .stage-overlay-top {
+    #bg-webgl,
+    #bg-particles {
       position: absolute;
-      top: 14px;
-      left: 14px;
-      right: 14px;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    #bg-webgl { z-index: 1; }
+
+    #bg-custom-layer {
+      position: absolute;
+      inset: -4%;
+      width: 108%;
+      height: 108%;
+      z-index: 1;
+      background-size: cover;
+      background-position: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.55s ease;
+      will-change: transform;
+      filter: saturate(1.06) brightness(0.86);
+    }
+
+    #bg-custom-layer.active { opacity: 1; }
+
+    #bg-particles { z-index: 2; }
+
+    /* Voice-reactive atmospheric aura behind avatar */
+    .avatar-aura {
+      position: absolute;
+      left: 50%;
+      top: 47%;
+      width: min(76vw, 560px);
+      height: min(76vw, 560px);
+      transform: translate(-50%, -50%) scale(1);
+      border-radius: 50%;
+      z-index: 3;
+      pointer-events: none;
+      background: radial-gradient(
+        circle,
+        color-mix(in srgb, var(--accent) 34%, transparent) 0%,
+        color-mix(in srgb, var(--accent-2) 14%, transparent) 38%,
+        transparent 70%
+      );
+      filter: blur(36px);
+      opacity: 0.55;
+      transition: background 0.6s ease, opacity 0.2s ease;
+      will-change: transform, opacity;
+    }
+
+    /* Avatar WebGL2 Stage */
+    .avatar-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      pointer-events: auto;
+      cursor: grab;
+    }
+
+    .avatar-layer:active { cursor: grabbing; }
+
+    #avatar-canvas {
+      width: 100%;
+      height: 100%;
+      max-width: 1120px;
+      display: block;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    /* Subtle cinematic scrim so floating HUD is always crisp */
+    .stage-scrim {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      background:
+        linear-gradient(180deg, rgba(5, 8, 18, 0.56) 0%, rgba(5, 8, 18, 0) 18%, rgba(5, 8, 18, 0) 68%, rgba(5, 8, 18, 0.78) 100%);
+    }
+
+    /* =========================
+       FLOATING TOP HUD
+       ========================= */
+    .hud-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      padding: calc(14px + var(--safe-top)) 18px 10px;
       pointer-events: none;
     }
 
-    .stage-overlay-top > * { pointer-events: auto; }
+    .hud-top > * { pointer-events: auto; }
 
-    .status-pill {
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .glass-pill {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      font-size: 12px;
-      font-weight: 500;
-      padding: 6px 12px;
+      height: 42px;
+      padding: 0 14px;
       border-radius: 999px;
-      background: rgba(7, 10, 18, 0.78);
-      border: 1px solid var(--border-strong);
-      backdrop-filter: blur(12px);
-      color: #e9eefb;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      box-shadow: var(--highlight), 0 10px 30px rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.12s ease, box-shadow 0.2s ease;
+    }
+
+    button.glass-pill {
+      cursor: pointer;
+    }
+
+    button.glass-pill:hover:not(:disabled) {
+      background: rgba(20, 26, 44, 0.74);
+      border-color: var(--border-strong);
+      box-shadow: var(--highlight), 0 12px 32px rgba(0, 0, 0, 0.36);
+    }
+
+    button.glass-pill:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    button.glass-pill:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .glass-pill.icon-only {
+      width: 42px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    .glass-pill.accent-pill {
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 85%, #fff 5%), color-mix(in srgb, var(--accent-2) 85%, #000 5%));
+      border-color: rgba(255, 255, 255, 0.26);
+      color: #fff;
+      font-weight: 600;
+      box-shadow: var(--highlight), 0 8px 26px var(--accent-glow);
+    }
+
+    .glass-pill.accent-pill:hover:not(:disabled) {
+      filter: brightness(1.08);
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 92%, #fff 6%), color-mix(in srgb, var(--accent-2) 92%, #000 4%));
+    }
+
+    .glass-pill.live-active {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: rgba(45, 212, 191, 0.55);
+      color: #a7f3d0;
+    }
+
+    /* Companion Identity + Status Pill */
+    .companion-pill {
+      padding: 0 10px 0 12px;
+      gap: 9px;
+      max-width: min(56vw, 400px);
+    }
+
+    .brand-orb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-weight: 800;
+      font-size: 12px;
+      color: #fff;
+      box-shadow: 0 0 16px var(--accent-glow);
+      flex-shrink: 0;
+      transition: background 0.5s ease, box-shadow 0.5s ease;
+    }
+
+    .status-stack {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
     }
 
     .dot {
@@ -239,233 +314,821 @@
       border-radius: 50%;
       background: var(--warn);
       box-shadow: 0 0 10px var(--warn);
+      flex-shrink: 0;
       transition: background 0.2s ease, box-shadow 0.2s ease;
     }
 
     .dot.ready { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
     .dot.speaking {
-      background: var(--accent-3);
-      box-shadow: 0 0 14px var(--accent-3);
-      animation: pulse 1s infinite ease-in-out;
+      background: var(--accent-2);
+      box-shadow: 0 0 14px var(--accent-2);
+      animation: dotPulse 1s infinite ease-in-out;
     }
     .dot.error { background: var(--danger); box-shadow: 0 0 10px var(--danger); }
 
-    @keyframes pulse {
+    @keyframes dotPulse {
       0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.35); opacity: 0.7; }
+      50% { transform: scale(1.4); opacity: 0.65; }
     }
 
-    .stage-tools {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .glass-select, .glass-btn {
-      font: inherit;
-      font-size: 12px;
+    #status {
+      font-size: 12.5px;
       font-weight: 500;
       color: var(--text);
-      background: rgba(7, 10, 18, 0.78);
-      border: 1px solid var(--border-strong);
-      border-radius: 10px;
-      padding: 6px 10px;
-      backdrop-filter: blur(12px);
-      cursor: pointer;
-      transition: border-color 0.15s ease, background 0.15s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 175px;
     }
 
-    .glass-select:hover, .glass-btn:hover:not(:disabled) {
-      border-color: rgba(124, 92, 255, 0.65);
-      background: rgba(17, 22, 35, 0.92);
-    }
-
-    /* Chat & Voice Dock */
-    .composer {
-      display: flex;
-      gap: 8px;
+    /* Mini live audio bars */
+    .eq-bars {
+      display: inline-flex;
       align-items: center;
-      padding: 8px;
-      border-radius: 14px;
-      background: rgba(7, 9, 15, 0.78);
-      border: 1px solid var(--border);
+      gap: 2px;
+      height: 14px;
+      opacity: 0.35;
+      transition: opacity 0.2s ease;
     }
 
-    .composer input {
-      flex: 1;
-      min-width: 120px;
+    .eq-bars.active { opacity: 1; }
+
+    .eq-bar {
+      width: 2.5px;
+      height: 4px;
+      border-radius: 99px;
+      background: linear-gradient(180deg, var(--accent-2), var(--accent));
+      transition: height 0.06s linear;
+    }
+
+    .pill-divider {
+      width: 1px;
+      height: 18px;
+      background: var(--border);
+      flex-shrink: 0;
+    }
+
+    .avatar-select-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    #character-select {
+      appearance: none;
+      -webkit-appearance: none;
       background: transparent;
       border: none;
       outline: none;
       color: var(--text);
       font: inherit;
-      font-size: 13.5px;
-      padding: 6px 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 4px 20px 4px 4px;
+      cursor: pointer;
     }
 
-    .composer input::placeholder { color: var(--subtle); }
+    #character-select option {
+      background: #0e1322;
+      color: #f8fafc;
+    }
 
-    .stage-footer {
+    .select-chevron {
+      position: absolute;
+      right: 4px;
+      pointer-events: none;
+      color: var(--muted);
+      width: 13px;
+      height: 13px;
+    }
+
+    .scene-swatch-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      box-shadow: 0 0 10px var(--accent-glow);
+      flex-shrink: 0;
+    }
+
+    /* =========================
+       FLOATING 3D SCENE POPOVER
+       ========================= */
+    .scene-popover {
+      position: absolute;
+      top: calc(66px + var(--safe-top));
+      right: 18px;
+      z-index: 35;
+      width: min(350px, calc(100vw - 28px));
+      padding: 14px;
+      border-radius: 22px;
+      background: var(--glass-panel);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--highlight), var(--shadow-float);
+      backdrop-filter: blur(28px) saturate(170%);
+      -webkit-backdrop-filter: blur(28px) saturate(170%);
+      opacity: 0;
+      transform: translateY(-10px) scale(0.97);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .scene-popover.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .popover-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 11px;
+    }
+
+    .popover-title {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .popover-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--accent) 22%, transparent);
+      color: #e9d5ff;
+      border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    }
+
+    .scene-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .scene-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      height: 70px;
+      padding: 9px 10px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      cursor: pointer;
+      text-align: left;
+      color: #fff;
+      font: inherit;
+      transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .scene-card:hover {
+      transform: translateY(-1px);
+      border-color: rgba(255, 255, 255, 0.36);
+    }
+
+    .scene-card.active {
+      border-color: #fff;
+      box-shadow: 0 0 0 2px var(--accent), 0 10px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .scene-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.68) 100%);
+      z-index: 0;
+    }
+
+    .scene-card-name {
+      position: relative;
+      z-index: 1;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .scene-card-tag {
+      position: relative;
+      z-index: 1;
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.78);
+      margin-top: 2px;
+    }
+
+    .scene-preview-penthouse {
+      background: radial-gradient(circle at 70% 25%, #8b5cf6 0%, #2a1856 42%, #090c1c 100%);
+    }
+    .scene-preview-sakura {
+      background: radial-gradient(circle at 65% 28%, #ffb4a2 0%, #d946ef 42%, #241242 100%);
+    }
+    .scene-preview-cyber {
+      background: linear-gradient(135deg, #06b6d4 0%, #1e1b4b 48%, #ec4899 100%);
+    }
+    .scene-preview-aurora {
+      background: linear-gradient(155deg, #040d1d 0%, #10b981 48%, #6366f1 100%);
+    }
+    .scene-preview-sunset {
+      background: radial-gradient(circle at 75% 22%, #fbbf24 0%, #ea580c 46%, #2b1322 100%);
+    }
+    .scene-preview-void {
+      background: radial-gradient(circle at 50% 42%, #312e81 0%, #111526 52%, #05060b 100%);
+    }
+    .scene-preview-custom {
+      background: linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+      border-style: dashed;
+      grid-column: span 2;
+      height: 46px;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .scene-preview-custom::after { display: none; }
+
+    .fx-toggles {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .fx-chip {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 32px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .fx-chip.active {
+      background: color-mix(in srgb, var(--accent) 22%, transparent);
+      border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+      color: #fff;
+    }
+
+    /* =========================
+       FLOATING BOTTOM DOCK
+       ========================= */
+    .hud-bottom {
+      position: absolute;
+      left: 50%;
+      bottom: 0;
+      transform: translateX(-50%);
+      z-index: 20;
+      width: min(700px, 100%);
+      padding: 0 14px calc(16px + var(--safe-bottom));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .hud-bottom > * { pointer-events: auto; }
+
+    /* Live Companion Caption / Toast */
+    .companion-caption {
+      max-width: min(92%, 520px);
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(8, 12, 24, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      font-size: 12px;
+      color: rgba(241, 245, 249, 0.9);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.28s ease, transform 0.28s ease;
+      pointer-events: none;
+    }
+
+    .companion-caption.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Quick Actions Rail */
+    .quick-rail {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      padding: 2px 2px;
+    }
+
+    .quick-rail::-webkit-scrollbar { display: none; }
+
+    .quick-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 999px;
+      background: rgba(11, 15, 27, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: var(--highlight);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      color: rgba(241, 245, 249, 0.92);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.16s ease;
+    }
+
+    .quick-btn:hover:not(:disabled) {
+      background: rgba(22, 28, 48, 0.78);
+      border-color: rgba(255, 255, 255, 0.26);
+      transform: translateY(-1px);
+    }
+
+    .quick-btn:active:not(:disabled) { transform: scale(0.96); }
+    .quick-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .quick-btn.btn-mic-active {
+      background: rgba(244, 114, 182, 0.24);
+      border-color: rgba(244, 114, 182, 0.72);
+      color: #fdf2f8;
+      box-shadow: 0 0 18px rgba(244, 114, 182, 0.35);
+    }
+
+    /* Main Composer + Voice Orb Dock */
+    .composer-dock {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 7px 7px 14px;
+      border-radius: 999px;
+      background: var(--glass-strong);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--highlight), var(--shadow-float);
+      backdrop-filter: blur(26px) saturate(175%);
+      -webkit-backdrop-filter: blur(26px) saturate(175%);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .composer-dock:focus-within {
+      border-color: color-mix(in srgb, var(--accent) 70%, #fff 20%);
+      box-shadow: var(--highlight), 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent), var(--shadow-float);
+    }
+
+    #prompt-input {
+      flex: 1;
+      min-width: 80px;
+      height: 40px;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font: inherit;
+      font-size: 14px;
+      padding: 0 4px;
+    }
+
+    #prompt-input::placeholder { color: rgba(148, 163, 184, 0.8); }
+
+    .dock-btn {
+      height: 42px;
+      padding: 0 15px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: transform 0.12s ease, filter 0.15s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.2s ease;
+    }
+
+    .dock-btn:active:not(:disabled) { transform: scale(0.95); }
+    .dock-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+    .dock-btn-send {
+      width: 42px;
+      padding: 0;
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.14);
+      color: #fff;
+    }
+
+    .dock-btn-send:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .dock-btn-stop {
+      width: 42px;
+      padding: 0;
+      background: rgba(251, 113, 133, 0.14);
+      border-color: rgba(251, 113, 133, 0.35);
+      color: #fda4af;
+    }
+
+    .dock-btn-stop:hover:not(:disabled) {
+      background: rgba(251, 113, 133, 0.28);
+      border-color: rgba(251, 113, 133, 0.65);
+    }
+
+    /* Hero Voice Talk Pill (Grok Ani style) */
+    .dock-btn-talk {
+      position: relative;
+      height: 44px;
+      padding: 0 18px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      box-shadow: var(--highlight), 0 8px 28px var(--accent-glow);
+    }
+
+    .dock-btn-talk:hover:not(:disabled) {
+      filter: brightness(1.1);
+    }
+
+    .dock-btn-talk.btn-mic-active {
+      background: linear-gradient(135deg, #f43f5e, #ec4899);
+      box-shadow: 0 0 0 4px rgba(244, 63, 94, 0.25), 0 8px 30px rgba(244, 63, 94, 0.55);
+      animation: micGlow 1.6s infinite ease-in-out;
+    }
+
+    @keyframes micGlow {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.26), 0 8px 26px rgba(244, 63, 94, 0.5); }
+      50% { box-shadow: 0 0 0 8px rgba(244, 63, 94, 0.1), 0 8px 34px rgba(244, 63, 94, 0.7); }
+    }
+
+    /* =========================
+       STUDIO / SETTINGS DRAWER
+       ========================= */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 38;
+      background: rgba(3, 6, 14, 0.5);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .studio-drawer {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      bottom: 14px;
+      z-index: 42;
+      width: min(400px, calc(100vw - 28px));
+      border-radius: 24px;
+      background: var(--glass-panel);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--highlight), var(--shadow-float);
+      backdrop-filter: blur(32px) saturate(180%);
+      -webkit-backdrop-filter: blur(32px) saturate(180%);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: translateX(calc(100% + 28px));
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .studio-drawer.open {
+      transform: translateX(0);
+    }
+
+    .sheet-handle {
+      display: none;
+      width: 40px;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.24);
+      margin: 10px auto 2px;
+      flex-shrink: 0;
+    }
+
+    .drawer-header {
+      padding: 16px 18px 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      flex-wrap: wrap;
-      font-size: 11.5px;
-      color: var(--subtle);
-      padding: 0 2px;
+      border-bottom: 1px solid var(--border);
     }
 
-    .stage-footer a { color: #a7b4d4; text-decoration: none; }
-    .stage-footer a:hover { color: var(--text); }
+    .drawer-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
 
-    /* Right Inspector Panel */
-    .sidebar {
+    .drawer-brand h2 {
+      margin: 0;
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .drawer-brand span {
+      display: block;
+      font-size: 11px;
+      color: var(--subtle);
+    }
+
+    .btn-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-close:hover { background: rgba(255, 255, 255, 0.14); }
+
+    /* Segmented Tabs */
+    .drawer-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      margin: 12px 16px 4px;
+      padding: 4px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .drawer-tab {
+      height: 34px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .drawer-tab.active {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 20px;
       display: flex;
       flex-direction: column;
       gap: 14px;
     }
 
-    .panel {
-      padding: 16px;
-      display: flex;
+    .tab-pane {
+      display: none;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
     }
 
-    .panel-head {
+    .tab-pane.active { display: flex; }
+
+    .section-card {
+      padding: 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .section-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
     }
 
-    .panel-title {
+    .section-title {
       margin: 0;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: #a9b8dc;
+      color: #cbd5e1;
     }
 
-    .panel-sub {
+    .section-tag {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--ok);
+      background: rgba(45, 212, 191, 0.12);
+      border: 1px solid rgba(45, 212, 191, 0.26);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .section-sub {
       margin: 0;
       font-size: 12.5px;
+      line-height: 1.55;
       color: var(--muted);
-      line-height: 1.5;
     }
 
-    .panel-sub a { color: #a5b4fc; text-decoration: none; }
-    .panel-sub a:hover { text-decoration: underline; }
+    .section-sub a {
+      color: #c4b5fd;
+      text-decoration: none;
+      font-weight: 500;
+    }
 
-    /* Buttons & Inputs */
+    .section-sub a:hover { text-decoration: underline; }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
     .field {
       width: 100%;
       font: inherit;
       font-size: 13px;
-      padding: 10px 12px;
-      border-radius: 11px;
-      background: rgba(7, 9, 15, 0.85);
+      padding: 11px 40px 11px 13px;
+      border-radius: 12px;
+      background: rgba(5, 8, 18, 0.8);
       border: 1px solid var(--border-strong);
       color: var(--text);
       outline: none;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
 
     .field:focus {
       border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.2);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent);
     }
 
     .field::placeholder { color: var(--subtle); }
 
-    .btn {
-      font: inherit;
-      font-size: 13px;
-      font-weight: 600;
-      padding: 10px 14px;
-      border-radius: 11px;
-      border: 1px solid var(--border-strong);
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--text);
+    .eye-btn {
+      position: absolute;
+      right: 8px;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: grid;
+      place-items: center;
       cursor: pointer;
+    }
+
+    .eye-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+
+    .btn-block {
+      width: 100%;
+      height: 44px;
+      border-radius: 13px;
+      border: 1px solid transparent;
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 7px;
-      white-space: nowrap;
-      transition: transform 0.08s ease, filter 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+      gap: 8px;
+      cursor: pointer;
+      transition: all 0.16s ease;
     }
-
-    .btn:hover:not(:disabled) {
-      background: rgba(255, 255, 255, 0.1);
-      border-color: rgba(255, 255, 255, 0.22);
-    }
-
-    .btn:active:not(:disabled) { transform: translateY(1px); }
-    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
-
-    .btn-primary {
-      background: linear-gradient(135deg, var(--accent), #6366f1 55%, var(--accent-2));
-      border-color: transparent;
-      color: #fff;
-      box-shadow: 0 10px 24px rgba(124, 92, 255, 0.3);
-    }
-
-    .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
 
     .btn-live {
       background: linear-gradient(135deg, #0ea5e9, #10b981);
-      border-color: transparent;
       color: #fff;
-      box-shadow: 0 10px 24px rgba(16, 185, 129, 0.26);
-      width: 100%;
+      box-shadow: 0 10px 26px rgba(16, 185, 129, 0.28);
     }
 
+    .btn-live:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn-live:disabled { opacity: 0.45; cursor: not-allowed; }
+
     .btn-live.connected {
-      background: rgba(251, 113, 133, 0.14);
+      background: rgba(251, 113, 133, 0.15);
       border-color: rgba(251, 113, 133, 0.45);
       color: #fda4af;
       box-shadow: none;
     }
 
-    .btn-danger {
-      background: rgba(251, 113, 133, 0.12);
-      border-color: rgba(251, 113, 133, 0.35);
-      color: #fda4af;
-    }
-
-    .btn-danger:hover:not(:disabled) {
-      background: rgba(251, 113, 133, 0.22);
-      border-color: rgba(251, 113, 133, 0.6);
-    }
-
-    .btn-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    .btn-mic-active {
-      background: rgba(244, 114, 182, 0.18);
-      border-color: rgba(244, 114, 182, 0.6);
-      color: #fbcfe8;
-    }
-
-    /* Quota / API key alert */
     .alert {
       display: none;
       font-size: 12px;
-      line-height: 1.5;
+      line-height: 1.55;
       color: #fecdd3;
-      background: rgba(251, 113, 133, 0.11);
-      border: 1px solid rgba(251, 113, 133, 0.38);
-      border-radius: 11px;
-      padding: 10px 12px;
+      background: rgba(251, 113, 133, 0.12);
+      border: 1px solid rgba(251, 113, 133, 0.4);
+      border-radius: 12px;
+      padding: 11px 12px;
     }
 
     .alert a { color: #fff; font-weight: 600; }
+
+    /* Toggle rows in 3D Worlds tab */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--text);
+    }
+
+    .setting-row small {
+      display: block;
+      font-size: 11px;
+      color: var(--subtle);
+      margin-top: 2px;
+    }
+
+    .switch {
+      position: relative;
+      width: 42px;
+      height: 24px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .switch.on {
+      background: var(--accent);
+      border-color: color-mix(in srgb, var(--accent) 70%, #fff 30%);
+    }
+
+    .switch.on::after {
+      transform: translateX(18px);
+    }
 
     /* Viseme Telemetry */
     .meters {
@@ -476,22 +1139,22 @@
 
     .meter {
       display: grid;
-      grid-template-columns: 84px 1fr 40px;
+      grid-template-columns: 82px 1fr 38px;
       align-items: center;
       gap: 10px;
       font-size: 12px;
     }
 
     .meter code {
-      color: #c5d1ec;
+      color: #cbd5e1;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11.5px;
+      font-size: 11px;
     }
 
     .track {
-      height: 7px;
+      height: 6px;
       border-radius: 999px;
-      background: rgba(7, 9, 15, 0.9);
+      background: rgba(5, 8, 18, 0.85);
       border: 1px solid var(--border);
       overflow: hidden;
     }
@@ -512,17 +1175,16 @@
       text-align: right;
       font-variant-numeric: tabular-nums;
       color: var(--muted);
-      font-size: 11.5px;
+      font-size: 11px;
     }
 
     .vowel-bar {
-      margin-top: 2px;
       padding-top: 10px;
       border-top: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      font-size: 11.5px;
+      gap: 7px;
+      font-size: 11px;
       color: var(--muted);
     }
 
@@ -533,9 +1195,9 @@
 
     .vowel-track {
       position: relative;
-      height: 7px;
+      height: 6px;
       border-radius: 999px;
-      background: rgba(7, 9, 15, 0.9);
+      background: rgba(5, 8, 18, 0.85);
       border: 1px solid var(--border);
     }
 
@@ -547,196 +1209,1768 @@
       height: 14px;
       border-radius: 50%;
       transform: translate(-50%, -50%);
-      background: linear-gradient(135deg, var(--accent-3), var(--accent-2));
-      box-shadow: 0 0 12px rgba(56, 189, 248, 0.6);
+      background: linear-gradient(135deg, var(--accent-2), var(--accent));
+      box-shadow: 0 0 12px var(--accent-glow);
       transition: left 0.05s linear;
     }
 
-    /* Compact Event Log */
-    details.log-box {
-      border-top: 1px solid var(--border);
-      padding-top: 10px;
-    }
-
-    details.log-box summary {
-      cursor: pointer;
-      font-size: 11.5px;
-      font-weight: 600;
-      color: var(--muted);
-      user-select: none;
-      list-style: none;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    details.log-box summary::-webkit-details-marker { display: none; }
-
     .log {
-      margin-top: 8px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 11px;
       line-height: 1.5;
-      color: #9fb0cf;
-      background: rgba(7, 9, 15, 0.85);
+      color: #a5b4d4;
+      background: rgba(5, 8, 18, 0.85);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 10px;
-      height: 110px;
+      border-radius: 11px;
+      padding: 10px;
+      height: 120px;
       overflow-y: auto;
       white-space: pre-wrap;
     }
+
+    .install-chip {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: rgba(5, 8, 18, 0.88);
+      border: 1px solid var(--border-strong);
+      color: #e2e8f0;
+      cursor: pointer;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .install-chip:hover {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 12%, rgba(5, 8, 18, 0.9));
+    }
+
+    .links-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .ext-link {
+      flex: 1;
+      min-width: 90px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      transition: all 0.15s ease;
+    }
+
+    .ext-link:hover {
+      color: #fff;
+      border-color: var(--border-strong);
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    .credits-note {
+      font-size: 11px;
+      color: var(--subtle);
+      line-height: 1.5;
+    }
+
+    .credits-note a { color: #a5b4fc; text-decoration: none; }
+    .credits-note a:hover { text-decoration: underline; }
+
+    /* =========================
+       RESPONSIVE MOBILE POLISH
+       ========================= */
+    @media (max-width: 768px) {
+      .hud-top {
+        padding: calc(10px + var(--safe-top)) 12px 8px;
+      }
+
+      .glass-pill {
+        height: 38px;
+        padding: 0 11px;
+        font-size: 12px;
+      }
+
+      .glass-pill.icon-only {
+        width: 38px;
+      }
+
+      .companion-pill {
+        max-width: calc(100vw - 156px);
+        padding: 0 8px 0 9px;
+        gap: 7px;
+      }
+
+      .brand-orb {
+        width: 22px;
+        height: 22px;
+        font-size: 10.5px;
+      }
+
+      #status {
+        max-width: 92px;
+        font-size: 11.5px;
+      }
+
+      .eq-bars { display: none; }
+
+      #character-select {
+        font-size: 11.5px;
+        max-width: 96px;
+      }
+
+      .hide-mobile { display: none !important; }
+
+      .scene-popover {
+        top: calc(56px + var(--safe-top));
+        right: 12px;
+        left: 12px;
+        width: auto;
+      }
+
+      .hud-bottom {
+        padding: 0 10px calc(12px + var(--safe-bottom));
+        gap: 8px;
+      }
+
+      .quick-rail {
+        justify-content: flex-start;
+      }
+
+      .composer-dock {
+        padding: 6px 6px 6px 12px;
+        gap: 6px;
+      }
+
+      #prompt-input {
+        font-size: 14px;
+        height: 38px;
+      }
+
+      .dock-btn-send,
+      .dock-btn-stop {
+        width: 38px;
+        height: 38px;
+      }
+
+      .dock-btn-talk {
+        height: 40px;
+        padding: 0 14px;
+        font-size: 12.5px;
+      }
+
+      /* Mobile Bottom Sheet Drawer */
+      .studio-drawer {
+        top: auto;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        max-height: 84dvh;
+        border-radius: 26px 26px 0 0;
+        border-bottom: none;
+        padding-bottom: var(--safe-bottom);
+        transform: translateY(104%);
+      }
+
+      .studio-drawer.open {
+        transform: translateY(0);
+      }
+
+      .sheet-handle { display: block; }
+    }
+
+    @media (max-width: 420px) {
+      #status { display: none; }
+      .pill-divider { display: none; }
+      .companion-pill { max-width: calc(100vw - 148px); }
+      .dock-btn-talk .talk-label { display: none; }
+      .dock-btn-talk { width: 42px; padding: 0; }
+    }
   </style>
 </head>
-<body>
-  <div class="shell">
-    <!-- Top Studio Header -->
-    <header class="topbar">
-      <div class="brand">
-        <div class="logo">G</div>
-        <div class="brand-text">
-          <h1>
-            gemini-live-lipsync
-            <span class="badge">Zero Deps · $0 Extra Fees</span>
-          </h1>
-          <p>Client-side Gemini Live 24 kHz PCM16 → 2.5D / 3D Avatar Lip-Sync Studio</p>
+<body data-scene="penthouse">
+  <div class="app-stage" id="app-stage">
+    <!-- Layer 1: True 3D WebGL2 Environment -->
+    <canvas id="bg-webgl" aria-hidden="true"></canvas>
+    <div id="bg-custom-layer" aria-hidden="true"></div>
+
+    <!-- Layer 2: 3D Perspective Depth-of-Field Particles -->
+    <canvas id="bg-particles" aria-hidden="true"></canvas>
+
+    <!-- Layer 3: Voice-Reactive Companion Aura -->
+    <div class="avatar-aura" id="avatar-aura" aria-hidden="true"></div>
+
+    <!-- Layer 4: LivLiv WebGL2 Avatar Stage -->
+    <div class="avatar-layer" id="avatar-layer">
+      <canvas id="avatar-canvas" width="900" height="900"></canvas>
+    </div>
+
+    <!-- Layer 5: Subtle Edge Scrim -->
+    <div class="stage-scrim" aria-hidden="true"></div>
+
+    <!-- FLOATING TOP HUD -->
+    <header class="hud-top">
+      <div class="hud-group">
+        <div class="glass-pill companion-pill">
+          <div class="brand-orb" title="gemini-live-lipsync">G</div>
+          <div class="status-stack">
+            <span class="dot" id="status-dot"></span>
+            <span id="status">Loading avatar…</span>
+            <span class="eq-bars" id="eq-bars" aria-hidden="true">
+              <span class="eq-bar"></span>
+              <span class="eq-bar"></span>
+              <span class="eq-bar"></span>
+              <span class="eq-bar"></span>
+            </span>
+          </div>
+          <span class="pill-divider"></span>
+          <div class="avatar-select-wrap">
+            <select id="character-select" aria-label="Select Avatar">
+              <option value="edumind">EduMind</option>
+              <option value="v05">Lilith</option>
+              <option value="v03">Mira</option>
+              <option value="v07">Stella</option>
+              <option value="v01">Aster</option>
+              <option value="k01">Sena</option>
+            </select>
+            <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
         </div>
       </div>
-      <div class="top-actions">
-        <button class="install-chip" id="btn-copy-install" title="Copy npm install command">
-          <span>$ npm i gemini-live-lipsync</span>
-          <span id="copy-label" style="color:#2dd4bf;">Copy</span>
+
+      <div class="hud-group">
+        <!-- 1-Tap 3D Background Switcher -->
+        <button type="button" class="glass-pill" id="btn-scene-picker" title="Switch 3D Background (Shortcut: B)" aria-haspopup="true" aria-expanded="false">
+          <span class="scene-swatch-dot" id="scene-swatch-dot"></span>
+          <span class="hide-mobile" id="scene-pill-label">Midnight Loft</span>
         </button>
-        <a class="nav-link" href="https://www.npmjs.com/package/gemini-live-lipsync" target="_blank" rel="noreferrer">npm</a>
-        <a class="nav-link" href="https://github.com/abubokkor-cse/gemini-live-lipsync" target="_blank" rel="noreferrer">GitHub</a>
+
+        <!-- Quick Live Connect Trigger -->
+        <button type="button" class="glass-pill accent-pill" id="btn-quick-connect" title="Connect Gemini Live">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+          <span class="hide-mobile" id="quick-connect-label">Go Live</span>
+        </button>
+
+        <!-- Studio & Settings Drawer Toggle -->
+        <button type="button" class="glass-pill icon-only" id="btn-open-drawer" title="Studio, API Key & Telemetry (Shortcut: S)" aria-label="Open Studio Settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2" fill="currentColor"/>
+            <line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2" fill="currentColor"/>
+          </svg>
+        </button>
       </div>
     </header>
 
-    <!-- Main Studio Layout -->
-    <main class="grid">
-      <!-- Left: Live Avatar Stage + Chat Dock -->
-      <section class="card stage-card">
-        <div class="stage-wrap">
-          <div class="stage-overlay-top">
-            <div class="status-pill">
-              <span class="dot" id="status-dot"></span>
-              <span id="status">Loading avatar…</span>
-            </div>
-            <div class="stage-tools">
-              <select id="character-select" class="glass-select" aria-label="Select Avatar">
-                <option value="edumind">EduMind AI Tutor</option>
-                <option value="v05">Lilith (v05)</option>
-                <option value="v03">Mira (v03)</option>
-                <option value="v07">Stella (v07)</option>
-                <option value="v01">Aster (v01)</option>
-                <option value="k01">Sena (k01)</option>
-              </select>
-              <button id="btn-nod" class="glass-btn" disabled title="Trigger nod action">Nod</button>
-            </div>
+    <!-- FLOATING 3D SCENE QUICK-SWITCHER POPOVER -->
+    <div class="scene-popover" id="scene-popover" role="dialog" aria-label="3D Background Environments">
+      <div class="popover-header">
+        <span class="popover-title">
+          3D Environments
+          <span class="popover-badge">WebGL2</span>
+        </span>
+        <button type="button" class="btn-close" id="btn-close-popover" aria-label="Close scene picker" style="width:28px;height:28px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="scene-grid" id="popover-scene-grid">
+        <button type="button" class="scene-card scene-preview-penthouse active" data-scene-id="penthouse">
+          <span class="scene-card-name">Midnight Loft</span>
+          <span class="scene-card-tag">Skyline · Glass · Bokeh</span>
+        </button>
+        <button type="button" class="scene-card scene-preview-sakura" data-scene-id="sakura">
+          <span class="scene-card-name">Sakura Twilight</span>
+          <span class="scene-card-tag">Petals · Shrine Mirror</span>
+        </button>
+        <button type="button" class="scene-card scene-preview-cyber" data-scene-id="cyber">
+          <span class="scene-card-name">Neon Shibuya</span>
+          <span class="scene-card-tag">Cyber 3D · Rain Glow</span>
+        </button>
+        <button type="button" class="scene-card scene-preview-aurora" data-scene-id="aurora">
+          <span class="scene-card-name">Aurora Ice</span>
+          <span class="scene-card-tag">Volumetric Sky · Crystal</span>
+        </button>
+        <button type="button" class="scene-card scene-preview-sunset" data-scene-id="sunset">
+          <span class="scene-card-name">Golden Atelier</span>
+          <span class="scene-card-tag">Sunbeams · Warm Loft</span>
+        </button>
+        <button type="button" class="scene-card scene-preview-void" data-scene-id="void">
+          <span class="scene-card-name">Obsidian Holo</span>
+          <span class="scene-card-tag">Pro Studio · 3D Halo</span>
+        </button>
+        <button type="button" class="scene-card scene-preview-custom" id="btn-custom-bg-pop">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          <span class="scene-card-name">Upload Custom 3D Backdrop</span>
+        </button>
+      </div>
+
+      <div class="fx-toggles">
+        <button type="button" class="fx-chip active" id="fx-parallax">✦ 3D Parallax</button>
+        <button type="button" class="fx-chip active" id="fx-particles">✧ Depth Particles</button>
+      </div>
+    </div>
+
+    <!-- Hidden file input for Custom 3D Backdrop -->
+    <input type="file" id="custom-bg-input" accept="image/*" hidden />
+
+    <!-- FLOATING BOTTOM COMPANION DOCK -->
+    <section class="hud-bottom" aria-label="Companion Controls">
+      <div class="companion-caption" id="companion-caption"></div>
+
+      <!-- Quick Action Pills (No-Key Instant Tests + Expressive Actions) -->
+      <div class="quick-rail">
+        <button type="button" id="btn-sim" class="quick-btn" disabled title="Play recorded Gemini voice demo (no API key needed)">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span>Demo Voice</span>
+        </button>
+        <button type="button" id="btn-mic" class="quick-btn" disabled title="Test lip-sync with your local microphone (no API key needed)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+          <span>Local Mic</span>
+        </button>
+        <button type="button" id="btn-nod" class="quick-btn" disabled title="Trigger avatar nod animation">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 10l-5.2 3.4L16.5 20 12 16.4 7.5 20l1.7-6.6L4 10l6.1-1.2L12 3z"/></svg>
+          <span>Nod</span>
+        </button>
+        <button type="button" class="quick-btn prompt-chip" data-prompt="Hello! Introduce yourself in one warm, friendly sentence.">
+          <span>“Say hi”</span>
+        </button>
+        <button type="button" class="quick-btn prompt-chip" data-prompt="Tell me one fascinating science fact in two short sentences.">
+          <span>“Fun fact”</span>
+        </button>
+      </div>
+
+      <!-- Main Voice & Text Composer -->
+      <div class="composer-dock">
+        <input
+          id="prompt-input"
+          type="text"
+          value="Hello! Introduce yourself in one friendly sentence."
+          placeholder="Message your AI companion…"
+          autocomplete="off"
+        />
+        <button type="button" id="btn-send" class="dock-btn dock-btn-send" disabled title="Send message" aria-label="Send message">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+        <button type="button" id="btn-interrupt" class="dock-btn dock-btn-stop" disabled title="Interrupt / stop speech" aria-label="Stop speech">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="3"/></svg>
+        </button>
+        <button type="button" id="btn-talk-gemini" class="dock-btn dock-btn-talk" disabled title="Talk live with Gemini Live voice">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+          <span class="talk-label">Talk</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- STUDIO & SETTINGS DRAWER / MOBILE BOTTOM SHEET -->
+    <div class="drawer-backdrop" id="drawer-backdrop"></div>
+    <aside class="studio-drawer" id="studio-drawer" aria-label="Companion Studio Panel">
+      <div class="sheet-handle" id="sheet-handle"></div>
+      <div class="drawer-header">
+        <div class="drawer-brand">
+          <div class="brand-orb">G</div>
+          <div>
+            <h2>gemini-live-lipsync</h2>
+            <span>Zero Deps · 24 kHz PCM16 · 60 FPS</span>
           </div>
-          <canvas id="avatar-canvas" width="700" height="540"></canvas>
+        </div>
+        <button type="button" class="btn-close" id="btn-close-drawer" aria-label="Close panel">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="drawer-tabs" role="tablist">
+        <button type="button" class="drawer-tab active" data-tab="connect" role="tab" aria-selected="true">Live AI</button>
+        <button type="button" class="drawer-tab" data-tab="worlds" role="tab" aria-selected="false">3D Worlds</button>
+        <button type="button" class="drawer-tab" data-tab="studio" role="tab" aria-selected="false">Telemetry</button>
+      </div>
+
+      <div class="drawer-body">
+        <!-- TAB 1: GEMINI LIVE CONNECTION -->
+        <div class="tab-pane active" id="tab-connect">
+          <section class="section-card">
+            <div class="section-head">
+              <h3 class="section-title">Gemini Live Native Audio</h3>
+              <span class="section-tag">Browser Direct</span>
+            </div>
+            <p class="section-sub">
+              Paste your free key from
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio</a>
+              (stays strictly inside your browser) to converse live with real-time lip-sync and voice-reactive 3D lighting.
+            </p>
+            <div class="input-wrap">
+              <input
+                id="api-key"
+                class="field"
+                type="password"
+                placeholder="Paste your free or paid Gemini API key"
+                autocomplete="off"
+              />
+              <button type="button" class="eye-btn" id="btn-toggle-key" title="Show/hide API key" aria-label="Toggle key visibility">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            <button type="button" id="btn-connect" class="btn-block btn-live" disabled>⚡ Connect Gemini Live</button>
+
+            <div id="quota-warning" class="alert">
+              <strong>Gemini API key required or quota limit reached.</strong><br />
+              Get a free key in 30 seconds:<br />
+              1. Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">aistudio.google.com/apikey</a><br />
+              2. Click <strong>Create API key</strong> (free tier works)<br />
+              3. Paste above and click <strong>Connect</strong>.
+            </div>
+          </section>
+
+          <section class="section-card">
+            <div class="section-head">
+              <h3 class="section-title">No-Key Instant Mode</h3>
+              <span style="font-size:11px;color:var(--subtle);">$0 Extra Fees</span>
+            </div>
+            <p class="section-sub">
+              Use <strong>Demo Voice</strong> or <strong>Local Mic</strong> on the bottom companion dock anytime to preview 60 FPS lip-sync and audio-reactive 3D environments with zero API setup.
+            </p>
+          </section>
         </div>
 
-        <!-- Integrated Voice & Prompt Composer -->
-        <div class="composer">
-          <input
-            id="prompt-input"
-            type="text"
-            value="Hello! Introduce yourself in one friendly sentence."
-            placeholder="Ask the avatar anything…"
-          />
-          <button id="btn-send" class="btn btn-primary" disabled>Send</button>
-          <button id="btn-talk-gemini" class="btn" disabled title="Talk live with your microphone">🎙️ Talk</button>
-          <button id="btn-interrupt" class="btn btn-danger" disabled title="Interrupt speech immediately">⏹ Stop</button>
+        <!-- TAB 2: 3D ENVIRONMENTS -->
+        <div class="tab-pane" id="tab-worlds">
+          <section class="section-card">
+            <div class="section-head">
+              <h3 class="section-title">3D Stage Environments</h3>
+              <span class="section-tag">6 Worlds + Custom</span>
+            </div>
+            <div class="scene-grid" id="drawer-scene-grid">
+              <button type="button" class="scene-card scene-preview-penthouse active" data-scene-id="penthouse">
+                <span class="scene-card-name">Midnight Loft</span>
+                <span class="scene-card-tag">Skyline · Glass · Bokeh</span>
+              </button>
+              <button type="button" class="scene-card scene-preview-sakura" data-scene-id="sakura">
+                <span class="scene-card-name">Sakura Twilight</span>
+                <span class="scene-card-tag">Petals · Shrine Mirror</span>
+              </button>
+              <button type="button" class="scene-card scene-preview-cyber" data-scene-id="cyber">
+                <span class="scene-card-name">Neon Shibuya</span>
+                <span class="scene-card-tag">Cyber 3D · Rain Glow</span>
+              </button>
+              <button type="button" class="scene-card scene-preview-aurora" data-scene-id="aurora">
+                <span class="scene-card-name">Aurora Ice</span>
+                <span class="scene-card-tag">Volumetric Sky · Crystal</span>
+              </button>
+              <button type="button" class="scene-card scene-preview-sunset" data-scene-id="sunset">
+                <span class="scene-card-name">Golden Atelier</span>
+                <span class="scene-card-tag">Sunbeams · Warm Loft</span>
+              </button>
+              <button type="button" class="scene-card scene-preview-void" data-scene-id="void">
+                <span class="scene-card-name">Obsidian Holo</span>
+                <span class="scene-card-tag">Pro Studio · 3D Halo</span>
+              </button>
+              <button type="button" class="scene-card scene-preview-custom" id="btn-custom-bg-drawer">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                <span class="scene-card-name">Upload Custom 3D Backdrop</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="section-card">
+            <div class="section-head">
+              <h3 class="section-title">3D Motion & Lighting</h3>
+            </div>
+            <div class="setting-row">
+              <div>
+                3D Camera Parallax
+                <small>Follows cursor &amp; touch drag in depth</small>
+              </div>
+              <button type="button" class="switch on" id="sw-parallax" role="switch" aria-checked="true"></button>
+            </div>
+            <div class="setting-row">
+              <div>
+                3D Depth Particles
+                <small>Petals, bokeh, neon rain &amp; starlight</small>
+              </div>
+              <button type="button" class="switch on" id="sw-particles" role="switch" aria-checked="true"></button>
+            </div>
+            <div class="setting-row">
+              <div>
+                Voice-Reactive Lighting
+                <small>Floor glow &amp; aura pulse with speech</small>
+              </div>
+              <button type="button" class="switch on" id="sw-reactive" role="switch" aria-checked="true"></button>
+            </div>
+          </section>
         </div>
 
-        <div class="stage-footer">
-          <span>Rendered in WebGL2 with <a href="https://github.com/livliv-dev/player" target="_blank" rel="noreferrer">@livliv-dev/player</a> (Apache-2.0) · Rigged via <a href="https://livliv.ai" target="_blank" rel="noreferrer">LivLiv</a></span>
-          <span>24 kHz PCM16 · 60 FPS</span>
-        </div>
-      </section>
-
-      <!-- Right: Controls & Real-Time Telemetry -->
-      <aside class="sidebar">
-        <!-- Gemini Live Connection Card -->
-        <section class="card panel">
-          <div class="panel-head">
-            <h2 class="panel-title">Gemini Live Connection</h2>
-            <span style="font-size:11px;color:var(--subtle);">Native Audio</span>
-          </div>
-          <p class="panel-sub">
-            Paste your free key from
-            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio</a>
-            (stays only in your browser) to talk live, or use <strong>Simulate Speech</strong> / <strong>Local Mic</strong> below with no key.
-          </p>
-          <input
-            id="api-key"
-            class="field"
-            type="password"
-            placeholder="Paste your free or paid Gemini API key"
-            autocomplete="off"
-          />
-          <button id="btn-connect" class="btn btn-live" disabled>⚡ Connect Gemini Live</button>
-
-          <div id="quota-warning" class="alert">
-            <strong>Gemini API key required or quota limit reached.</strong><br />
-            Get a free key in 30 seconds:<br />
-            1. Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">aistudio.google.com/apikey</a><br />
-            2. Click <strong>Create API key</strong> (free tier works)<br />
-            3. Copy, paste above, and click <strong>Connect</strong>.
-          </div>
-        </section>
-
-        <!-- Instant No-Key Test Card -->
-        <section class="card panel">
-          <div class="panel-head">
-            <h2 class="panel-title">Instant Local Test</h2>
-            <span style="font-size:11px;color:var(--subtle);">No API key needed</span>
-          </div>
-          <div class="btn-row">
-            <button id="btn-sim" class="btn" disabled>▶ Simulate Speech</button>
-            <button id="btn-mic" class="btn" disabled>🎙️ Local Mic</button>
-          </div>
-        </section>
-
-        <!-- Real-Time Viseme Telemetry -->
-        <section class="card panel">
-          <div class="panel-head">
-            <h2 class="panel-title">Real-Time Visemes</h2>
-            <span style="font-size:11px;color:var(--ok);">ARKit / Oculus</span>
-          </div>
-          <div class="meters" id="meters">
-            <div class="meter"><code>mouthOpen</code><div class="track"><div class="fill" data-k="mouthOpen"></div></div><span class="val" data-v="mouthOpen">0.00</span></div>
-            <div class="meter"><code>jawOpen</code><div class="track"><div class="fill" data-k="jawOpen"></div></div><span class="val" data-v="jawOpen">0.00</span></div>
-            <div class="meter"><code>viseme_aa</code><div class="track"><div class="fill" data-k="viseme_aa"></div></div><span class="val" data-v="viseme_aa">0.00</span></div>
-            <div class="meter"><code>viseme_O</code><div class="track"><div class="fill" data-k="viseme_O"></div></div><span class="val" data-v="viseme_O">0.00</span></div>
-            <div class="meter"><code>viseme_E</code><div class="track"><div class="fill" data-k="viseme_E"></div></div><span class="val" data-v="viseme_E">0.00</span></div>
-            <div class="meter"><code>viseme_sil</code><div class="track"><div class="fill sil" data-k="viseme_sil" style="width:100%;"></div></div><span class="val" data-v="viseme_sil">1.00</span></div>
-          </div>
-
-          <div class="vowel-bar">
-            <div class="vowel-labels">
-              <span>Round (O / U)</span>
-              <span id="vowel-val">Vowel: 0.00</span>
-              <span>Wide (E / S)</span>
+        <!-- TAB 3: REAL-TIME VISEME TELEMETRY & PACKAGE INFO -->
+        <div class="tab-pane" id="tab-studio">
+          <section class="section-card">
+            <div class="section-head">
+              <h3 class="section-title">Real-Time Visemes</h3>
+              <span class="section-tag">ARKit / Oculus</span>
             </div>
-            <div class="vowel-track">
-              <div class="vowel-thumb" id="vowel-thumb"></div>
+            <div class="meters" id="meters">
+              <div class="meter"><code>mouthOpen</code><div class="track"><div class="fill" data-k="mouthOpen"></div></div><span class="val" data-v="mouthOpen">0.00</span></div>
+              <div class="meter"><code>jawOpen</code><div class="track"><div class="fill" data-k="jawOpen"></div></div><span class="val" data-v="jawOpen">0.00</span></div>
+              <div class="meter"><code>viseme_aa</code><div class="track"><div class="fill" data-k="viseme_aa"></div></div><span class="val" data-v="viseme_aa">0.00</span></div>
+              <div class="meter"><code>viseme_O</code><div class="track"><div class="fill" data-k="viseme_O"></div></div><span class="val" data-v="viseme_O">0.00</span></div>
+              <div class="meter"><code>viseme_E</code><div class="track"><div class="fill" data-k="viseme_E"></div></div><span class="val" data-v="viseme_E">0.00</span></div>
+              <div class="meter"><code>viseme_sil</code><div class="track"><div class="fill sil" data-k="viseme_sil" style="width:100%;"></div></div><span class="val" data-v="viseme_sil">1.00</span></div>
             </div>
-          </div>
 
-          <details class="log-box">
-            <summary>
-              <span>Session Activity Log</span>
-              <span style="color:var(--subtle);font-weight:400;">Toggle ▾</span>
-            </summary>
+            <div class="vowel-bar">
+              <div class="vowel-labels">
+                <span>Round (O / U)</span>
+                <span id="vowel-val">Vowel: 0.00</span>
+                <span>Wide (E / S)</span>
+              </div>
+              <div class="vowel-track">
+                <div class="vowel-thumb" id="vowel-thumb"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="section-card">
+            <div class="section-head">
+              <h3 class="section-title">Session Activity Log</h3>
+            </div>
             <div class="log" id="log"></div>
-          </details>
-        </section>
-      </aside>
-    </main>
+          </section>
+
+          <section class="section-card">
+            <div class="section-head">
+              <h3 class="section-title">Install &amp; Credits</h3>
+            </div>
+            <button type="button" class="install-chip" id="btn-copy-install" title="Copy npm install command">
+              <span>$ npm i gemini-live-lipsync</span>
+              <span id="copy-label" style="color:var(--ok);font-weight:700;">Copy</span>
+            </button>
+            <div class="links-row">
+              <a class="ext-link" href="https://www.npmjs.com/package/gemini-live-lipsync" target="_blank" rel="noreferrer">npm</a>
+              <a class="ext-link" href="https://github.com/abubokkor-cse/gemini-live-lipsync" target="_blank" rel="noreferrer">GitHub</a>
+              <a class="ext-link" href="https://livliv.ai" target="_blank" rel="noreferrer">LivLiv</a>
+            </div>
+            <div class="credits-note">
+              Rendered in WebGL2 with <a href="https://github.com/livliv-dev/player" target="_blank" rel="noreferrer">@livliv-dev/player</a> (Apache-2.0) · Rigged via <a href="https://livliv.ai" target="_blank" rel="noreferrer">LivLiv</a>.
+            </div>
+          </section>
+        </div>
+      </div>
+    </aside>
   </div>
 
+  <!-- =========================================================
+       ENGINE 1: ZERO-DEPENDENCY 3D WEBGL2 ENVIRONMENT & UI HUD
+       (Runs immediately independent of external module loading)
+       ========================================================= -->
+  <script>
+    (() => {
+      const SCENES = [
+        { id: 'penthouse', index: 0, label: 'Midnight Loft' },
+        { id: 'sakura',    index: 1, label: 'Sakura Twilight' },
+        { id: 'cyber',     index: 2, label: 'Neon Shibuya' },
+        { id: 'aurora',    index: 3, label: 'Aurora Ice' },
+        { id: 'sunset',    index: 4, label: 'Golden Atelier' },
+        { id: 'void',      index: 5, label: 'Obsidian Holo' },
+      ];
+
+      const STORAGE_KEY = 'gll_3d_studio_prefs_v1';
+      let prefs = { scene: 'penthouse', parallax: true, particles: true, reactive: true };
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (saved && typeof saved === 'object') prefs = { ...prefs, ...saved };
+      } catch {}
+
+      function savePrefs() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs)); } catch {}
+      }
+
+      const bgCanvas = document.getElementById('bg-webgl');
+      const ptCanvas = document.getElementById('bg-particles');
+      const customLayer = document.getElementById('bg-custom-layer');
+      const auraEl = document.getElementById('avatar-aura');
+      const avatarCanvas = document.getElementById('avatar-canvas');
+      const avatarLayer = document.getElementById('avatar-layer');
+      const eqBars = document.getElementById('eq-bars');
+      const eqBarEls = Array.from(document.querySelectorAll('.eq-bar'));
+      const scenePillLabel = document.getElementById('scene-pill-label');
+
+      // State shared with WebGL2 & Particle Loop
+      const state = {
+        sceneId: SCENES.some((s) => s.id === prefs.scene) ? prefs.scene : 'penthouse',
+        sceneA: 0,
+        sceneB: 0,
+        blend: 1.0,
+        blendStart: 0,
+        customActive: false,
+        targetCamX: 0,
+        targetCamY: 0,
+        camX: 0,
+        camY: 0,
+        audioTarget: 0,
+        audioSmooth: 0,
+        speaking: false,
+        paused: false,
+      };
+      state.sceneA = SCENES.find((s) => s.id === state.sceneId)?.index ?? 0;
+      state.sceneB = state.sceneA;
+
+      /* -------------------------
+         WEBGL2 3D SHADER ENGINE
+         ------------------------- */
+      const VERT_SRC = `#version 300 es
+in vec2 aPos;
+void main() {
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}`;
+
+      const FRAG_SRC = `#version 300 es
+precision highp float;
+
+uniform vec2 uRes;
+uniform float uTime;
+uniform vec2 uCam;
+uniform float uAudio;
+uniform int uSceneA;
+uniform int uSceneB;
+uniform float uBlend;
+
+out vec4 fragColor;
+
+float hash11(float p) {
+  p = fract(p * 0.1031);
+  p *= p + 33.33;
+  p *= p + p;
+  return fract(p);
+}
+
+float hash21(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash21(i + vec2(0.0, 0.0)), hash21(i + vec2(1.0, 0.0)), u.x),
+    mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
+    u.y
+  );
+}
+
+float fbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  mat2 m = mat2(0.8, 0.6, -0.6, 0.8);
+  for (int i = 0; i < 4; i++) {
+    v += a * noise(p);
+    p = m * p * 2.02;
+    a *= 0.5;
+  }
+  return v;
+}
+
+/* ==========================================
+   SCENE 0: MIDNIGHT PENTHOUSE LOFT (3D Room)
+   ========================================== */
+vec3 scenePenthouse(vec3 ro, vec3 rd, float t, float aud) {
+  float h = clamp(rd.y * 0.5 + 0.5, 0.0, 1.0);
+  // Rich twilight-indigo sky dome
+  vec3 sky = mix(vec3(0.14, 0.08, 0.24), vec3(0.025, 0.035, 0.095), smoothstep(0.45, 0.92, h));
+  sky += vec3(0.32, 0.12, 0.36) * exp(-abs(rd.y - 0.03) * 8.0) * 0.65;
+
+  // Distant twinkling stars high up
+  vec2 starUv = rd.xy / (abs(rd.z) + 0.35) * 42.0;
+  float starCell = hash21(floor(starUv));
+  if (starCell > 0.985 && rd.y > 0.18) {
+    float tw = 0.5 + 0.5 * sin(t * 2.4 + starCell * 90.0);
+    sky += vec3(0.75, 0.85, 1.0) * smoothstep(0.985, 1.0, starCell) * tw * 0.9;
+  }
+
+  // Two parallax layers of 3D distant city skyline
+  float az = atan(rd.x, max(rd.z, 0.05));
+  float bxFar = az * 14.0 + ro.x * 0.35;
+  float bIdFar = floor(bxFar);
+  float bHFar = 0.04 + hash11(bIdFar * 1.7 + 3.0) * 0.26;
+  if (rd.y < bHFar && rd.y > -0.05) {
+    sky = mix(sky, vec3(0.04, 0.045, 0.105), 0.78);
+    vec2 win = vec2(fract(bxFar) * 6.0, rd.y * 55.0);
+    float wLit = hash21(floor(win) + bIdFar * 7.0);
+    vec2 wf = abs(fract(win) - 0.5);
+    float mask = step(wf.x, 0.26) * step(wf.y, 0.22) * step(0.76, wLit);
+    vec3 wCol = mix(vec3(1.0, 0.74, 0.42), vec3(0.55, 0.72, 1.0), hash11(wLit * 31.0));
+    sky += wCol * mask * 0.28 * (0.75 + 0.25 * sin(t * 1.3 + wLit * 40.0));
+  }
+
+  float bxNear = az * 8.5 + ro.x * 0.85;
+  float bIdNear = floor(bxNear);
+  float bHNear = -0.01 + hash11(bIdNear * 2.3 + 11.0) * 0.22;
+  if (rd.y < bHNear && rd.y > -0.06) {
+    sky = mix(sky, vec3(0.024, 0.028, 0.065), 0.92);
+    vec2 win = vec2(fract(bxNear) * 8.0, rd.y * 44.0);
+    float wLit = hash21(floor(win) + bIdNear * 13.0);
+    vec2 wf = abs(fract(win) - 0.5);
+    float mask = step(wf.x, 0.24) * step(wf.y, 0.22) * step(0.79, wLit);
+    vec3 wCol = mix(vec3(1.0, 0.65, 0.45), vec3(0.78, 0.52, 1.0), hash11(wLit * 19.0));
+    sky += wCol * mask * 0.36;
+  }
+
+  // Soft distant city bokeh lights near horizon
+  for (int i = 0; i < 6; i++) {
+    float fi = float(i);
+    vec2 bp = vec2((hash11(fi * 4.1 + 1.0) - 0.5) * 1.4 - ro.x * 0.12, 0.01 + hash11(fi * 9.3) * 0.14);
+    float d = length(rd.xy - bp);
+    vec3 bcol = mix(vec3(0.95, 0.45, 0.72), vec3(0.45, 0.72, 1.0), fract(fi * 0.37));
+    sky += bcol * exp(-d * 18.0) * 0.22;
+  }
+
+  // Volumetric moonlight beam from upper-left
+  float beam = exp(-pow((rd.x + 0.32 - rd.y * 0.55) * 3.1, 2.0)) * smoothstep(-0.15, 0.6, rd.y);
+  sky += vec3(0.42, 0.34, 0.85) * beam * 0.18;
+
+  // Floor-to-ceiling loft glass mullions in 3D space (plane z = 4.2)
+  if (rd.z > 0.05) {
+    float tz = (4.2 - ro.z) / rd.z;
+    vec3 wp = ro + rd * tz;
+    float mullionX = abs(fract((wp.x + 1.25) / 2.5) - 0.5) * 2.5;
+    float frameV = smoothstep(0.055, 0.025, mullionX);
+    float frameH = smoothstep(0.045, 0.018, abs(wp.y - 1.55)) + smoothstep(0.04, 0.015, abs(wp.y + 0.92));
+    float frameMask = clamp(frameV + frameH, 0.0, 1.0);
+    // Subtle dark architectural aluminum sheen
+    vec3 metal = vec3(0.035, 0.04, 0.075) + vec3(0.14, 0.12, 0.26) * smoothstep(0.05, 0.0, abs(mullionX - 0.045));
+    sky = mix(sky, metal, frameMask * 0.82);
+  }
+
+  // Voice-reactive halo behind companion
+  float haloD = length(rd.xy - vec2(0.0, 0.06));
+  sky += mix(vec3(0.48, 0.28, 0.95), vec3(0.95, 0.38, 0.68), 0.45) * exp(-haloD * 3.6) * (0.28 + aud * 0.42);
+
+  vec3 col = sky;
+
+  // Glossy 3D Perspective Obsidian Loft Floor (y = -1.02)
+  if (rd.y < -0.004) {
+    float tf = (-1.02 - ro.y) / rd.y;
+    if (tf > 0.0 && tf < 45.0) {
+      vec3 fp = ro + rd * tf;
+      float fog = exp(-tf * 0.12);
+      // Large architectural marble tile grid
+      vec2 tile = abs(fract(fp.xz * 0.55) - 0.5);
+      float grout = smoothstep(0.485, 0.498, max(tile.x, tile.y));
+      float vein = fbm(fp.xz * 0.85) * 0.12;
+      vec3 baseFloor = vec3(0.025, 0.03, 0.065) + vec3(0.04, 0.035, 0.08) * vein;
+      baseFloor = mix(baseFloor, vec3(0.12, 0.13, 0.22), grout * 0.35);
+
+      // Specular Fresnel reflection of skyline & companion glow
+      float fresnel = pow(max(1.0 - abs(rd.y), 0.0001), 3.2);
+      vec3 refl = mix(vec3(0.18, 0.11, 0.34), vec3(0.55, 0.3, 0.85), clamp(0.4 + aud * 0.6, 0.0, 1.0));
+      float cityRefl = smoothstep(0.35, 0.95, noise(vec2(fp.x * 2.4, fp.z * 0.45 + t * 0.08)));
+      refl += vec3(0.95, 0.62, 0.45) * cityRefl * 0.22;
+
+      // Companion floor light pool + subtle contact shadow
+      float distChar = length(fp.xz - vec2(0.0, 1.35));
+      float pool = exp(-distChar * 0.85) * (0.28 + aud * 0.48);
+      float shadow = smoothstep(0.2, 0.95, distChar);
+      vec3 floorCol = baseFloor * (0.65 + 0.35 * shadow) + refl * fresnel * 0.55;
+      floorCol += mix(vec3(0.55, 0.35, 1.0), vec3(0.96, 0.45, 0.72), 0.5) * pool * 0.45;
+      col = mix(sky * 0.75, floorCol, fog);
+    }
+  }
+  return col;
+}
+
+/* ==========================================
+   SCENE 1: SAKURA SHRINE TWILIGHT (3D Mirror)
+   ========================================== */
+vec3 sceneSakura(vec3 ro, vec3 rd, float t, float aud) {
+  float h = clamp(rd.y, -0.2, 1.0);
+  // Dreamy coral-pink to lavender-indigo twilight
+  vec3 sky = mix(vec3(1.0, 0.60, 0.58), vec3(0.46, 0.28, 0.64), smoothstep(0.0, 0.34, h));
+  sky = mix(sky, vec3(0.09, 0.08, 0.24), smoothstep(0.28, 0.82, h));
+
+  // Soft low twilight sun & crepuscular god rays
+  vec3 sunDir = normalize(vec3(0.26 - ro.x * 0.04, 0.14, 1.0));
+  float sunDot = max(dot(rd, sunDir), 0.0);
+  sky += vec3(1.0, 0.82, 0.72) * pow(max(sunDot, 0.0001), 90.0) * 1.15;
+  sky += vec3(1.0, 0.52, 0.62) * pow(max(sunDot, 0.0001), 8.0) * 0.42;
+
+  float rayAng = atan(rd.y - sunDir.y, rd.x - sunDir.x);
+  float godRays = (0.5 + 0.5 * sin(rayAng * 9.0 + t * 0.25)) * pow(max(sunDot, 0.0001), 3.0);
+  sky += vec3(1.0, 0.74, 0.76) * godRays * 0.14;
+
+  // Soft twilight clouds
+  if (rd.y > 0.02) {
+    vec2 cuv = rd.xz / (rd.y + 0.22) * 1.1 + vec2(t * 0.018, 0.0);
+    float cl = smoothstep(0.46, 0.78, fbm(cuv));
+    vec3 clCol = mix(vec3(1.0, 0.72, 0.76), vec3(0.62, 0.38, 0.72), smoothstep(0.05, 0.45, rd.y));
+    sky = mix(sky, clCol, cl * 0.38 * smoothstep(0.02, 0.18, rd.y));
+  }
+
+  // 3D parallax layered misty mountain silhouettes
+  float az = atan(rd.x, max(rd.z, 0.05));
+  float mFar = 0.06 + 0.09 * sin(az * 3.1 + 0.4 + ro.x * 0.12) + 0.04 * sin(az * 7.2);
+  if (rd.y < mFar && rd.y > -0.02) {
+    sky = mix(sky, vec3(0.28, 0.16, 0.38), 0.72);
+  }
+  float mMid = 0.01 + 0.065 * sin(az * 4.5 - 1.1 + ro.x * 0.26) + 0.025 * cos(az * 10.5);
+  if (rd.y < mMid && rd.y > -0.03) {
+    sky = mix(sky, vec3(0.14, 0.08, 0.24), 0.88);
+  }
+
+  // Warm floating shrine lanterns near horizon
+  for (int i = 0; i < 5; i++) {
+    float fi = float(i);
+    float lx = (fi - 2.0) * 0.36 - ro.x * 0.14 + sin(t * 0.4 + fi) * 0.03;
+    float ly = 0.02 + 0.035 * sin(t * 0.7 + fi * 1.9);
+    float ld = length(rd.xy - vec2(lx, ly));
+    sky += vec3(1.0, 0.72, 0.38) * exp(-ld * 26.0) * 0.55;
+  }
+
+  // Companion sakura aura
+  float hd = length(rd.xy - vec2(0.0, 0.05));
+  sky += vec3(1.0, 0.52, 0.75) * exp(-hd * 3.4) * (0.24 + aud * 0.38);
+
+  vec3 col = sky;
+
+  // Serene 3D Reflective Water Mirror Floor (y = -1.02)
+  if (rd.y < -0.004) {
+    float tf = (-1.02 - ro.y) / rd.y;
+    if (tf > 0.0 && tf < 48.0) {
+      vec3 fp = ro + rd * tf;
+      float fog = exp(-tf * 0.085);
+      // Gentle 3D water wave ripple normal
+      float rip = sin(fp.x * 4.5 + t * 1.2) * cos(fp.z * 3.2 - t * 0.9) * 0.015
+                + sin(fp.z * 8.0 - t * 1.8) * 0.008;
+      vec3 rrd = normalize(vec3(rd.x + rip, abs(rd.y) + 0.015, rd.z));
+      float rh = clamp(rrd.y, 0.0, 1.0);
+      vec3 refl = mix(vec3(1.0, 0.58, 0.58), vec3(0.32, 0.18, 0.48), smoothstep(0.0, 0.45, rh));
+      float sunRefl = pow(max(dot(rrd, sunDir), 0.0001), 42.0);
+      refl += vec3(1.0, 0.85, 0.70) * sunRefl * 1.1;
+
+      // Water base + Fresnel
+      float fresnel = 0.35 + 0.65 * pow(max(1.0 - abs(rd.y), 0.0001), 2.6);
+      vec3 water = mix(vec3(0.10, 0.06, 0.18), refl, fresnel * 0.85);
+      // Companion glow reflection on water
+      float dc = length(fp.xz - vec2(0.0, 1.4));
+      water += vec3(1.0, 0.55, 0.74) * exp(-dc * 0.9) * (0.22 + aud * 0.42);
+      col = mix(sky * 0.85, water, fog);
+    }
+  }
+  return col;
+}
+
+/* ==========================================
+   SCENE 2: CYBER NEON SHIBUYA (3D Street)
+   ========================================== */
+vec3 sceneCyber(vec3 ro, vec3 rd, float t, float aud) {
+  float h = clamp(rd.y * 0.5 + 0.5, 0.0, 1.0);
+  vec3 sky = mix(vec3(0.07, 0.03, 0.16), vec3(0.015, 0.025, 0.075), smoothstep(0.45, 0.95, h));
+  sky += vec3(0.04, 0.24, 0.36) * exp(-abs(rd.y - 0.02) * 9.0) * 0.7;
+
+  // Sweeping volumetric cyan & magenta searchlights
+  float s1 = exp(-pow((rd.x + 0.38 - rd.y * 0.45 + sin(t * 0.4) * 0.15) * 4.5, 2.0)) * smoothstep(-0.05, 0.65, rd.y);
+  float s2 = exp(-pow((rd.x - 0.42 + rd.y * 0.42 + cos(t * 0.33) * 0.15) * 4.5, 2.0)) * smoothstep(-0.05, 0.65, rd.y);
+  sky += vec3(0.0, 0.85, 1.0) * s1 * 0.22;
+  sky += vec3(1.0, 0.16, 0.58) * s2 * 0.20;
+
+  // Flanking 3D Neon Monoliths (left & right perspective planes)
+  if (abs(rd.x) > 0.16 && rd.z > 0.05) {
+    float side = sign(rd.x);
+    float wallX = side * 3.1;
+    float tw = (wallX - ro.x) / rd.x;
+    if (tw > 1.2 && tw < 26.0) {
+      vec3 wp = ro + rd * tw;
+      if (wp.y > -1.05 && wp.y < 3.4) {
+        float wf = exp(-tw * 0.11);
+        vec3 bcol = vec3(0.02, 0.03, 0.08);
+        // Neon horizontal hologram strips
+        float strip = smoothstep(0.86, 0.98, sin(wp.y * 7.5 + side * 1.4));
+        float colBar = smoothstep(0.92, 0.99, sin(wp.z * 1.7 + side));
+        vec3 neon = (side < 0.0) ? vec3(0.0, 0.92, 1.0) : vec3(1.0, 0.18, 0.62);
+        // Glowing architectural windows
+        vec2 wg = vec2(wp.z * 1.6, wp.y * 3.4);
+        float wOn = step(0.68, hash21(floor(wg) + side * 5.0));
+        vec2 wfr = abs(fract(wg) - 0.5);
+        float wMask = step(wfr.x, 0.34) * step(wfr.y, 0.26) * wOn;
+        bcol += neon * (strip * 0.28 + colBar * 0.55 + wMask * 0.32);
+        sky = mix(sky, bcol, wf * 0.88);
+      }
+    }
+  }
+
+  // Central cybernetic horizon glow
+  float hd = length(rd.xy - vec2(0.0, 0.04));
+  sky += mix(vec3(0.0, 0.85, 1.0), vec3(0.95, 0.22, 0.65), 0.5 + 0.5 * sin(t * 0.6)) * exp(-hd * 3.4) * (0.25 + aud * 0.45);
+
+  vec3 col = sky;
+
+  // Rain-Slicked 3D Neon Reflective Floor Grid (y = -1.02)
+  if (rd.y < -0.004) {
+    float tf = (-1.02 - ro.y) / rd.y;
+    if (tf > 0.0 && tf < 45.0) {
+      vec3 fp = ro + rd * tf;
+      float fog = exp(-tf * 0.105);
+      // Perspective glowing floor grid
+      vec2 g = abs(fract(fp.xz * 0.72 + vec2(0.0, -t * 0.15)) - 0.5);
+      float line = smoothstep(0.47, 0.496, max(g.x, g.y));
+      float rain = noise(fp.xz * 3.5 + t * 0.6) * 0.35;
+      vec3 floorCol = vec3(0.018, 0.024, 0.055);
+      vec3 gridCol = mix(vec3(0.0, 0.9, 1.0), vec3(1.0, 0.2, 0.62), clamp((fp.x + 2.5) / 5.0, 0.0, 1.0));
+      floorCol += gridCol * line * (0.42 + aud * 0.38);
+
+      // Wet neon street reflections from left/right towers
+      float leftGlow = exp(-abs(fp.x + 2.2) * 0.75) * (0.32 + rain * 0.4);
+      float rightGlow = exp(-abs(fp.x - 2.2) * 0.75) * (0.32 + rain * 0.4);
+      floorCol += vec3(0.0, 0.85, 1.0) * leftGlow + vec3(1.0, 0.18, 0.6) * rightGlow;
+
+      // Audio-reactive holographic platform ring under companion
+      float rDist = length(fp.xz - vec2(0.0, 1.3));
+      float ringR = 0.85 + aud * 0.22;
+      float ring = exp(-abs(rDist - ringR) * 14.0);
+      float innerRing = exp(-abs(rDist - 0.52) * 18.0);
+      floorCol += vec3(0.15, 0.95, 1.0) * ring * (0.55 + aud * 0.65);
+      floorCol += vec3(1.0, 0.3, 0.75) * innerRing * 0.35;
+
+      col = mix(sky * 0.75, floorCol, fog);
+    }
+  }
+  return col;
+}
+
+/* ==========================================
+   SCENE 3: AURORA CRYSTAL SANCTUARY (3D)
+   ========================================== */
+vec3 auroraRibbon(vec3 rd, float t, float aud) {
+  if (rd.y < -0.02) return vec3(0.0);
+  vec3 acc = vec3(0.0);
+  for (int i = 0; i < 5; i++) {
+    float fi = float(i);
+    float planeH = 0.42 + fi * 0.14;
+    vec2 p = rd.xz / (rd.y + 0.24) * planeH;
+    float wave = sin(p.x * 1.45 + t * 0.32 + fi * 1.1) * 0.55
+               + cos(p.x * 2.6 - t * 0.22 + fi * 0.7) * 0.25;
+    float band = exp(-abs(p.y - 1.35 - wave) * (3.8 - fi * 0.35));
+    float shimmer = 0.6 + 0.4 * sin(p.x * 9.0 + t * 1.1 + fi * 2.0);
+    vec3 c1 = vec3(0.06, 0.95, 0.62);
+    vec3 c2 = vec3(0.16, 0.72, 1.0);
+    vec3 c3 = vec3(0.62, 0.32, 0.98);
+    vec3 rCol = mix(mix(c1, c2, fi * 0.22), c3, smoothstep(0.18, 0.55, rd.y));
+    acc += rCol * band * shimmer * (0.22 + aud * 0.12);
+  }
+  return acc * smoothstep(0.0, 0.14, rd.y);
+}
+
+vec3 sceneAurora(vec3 ro, vec3 rd, float t, float aud) {
+  float h = clamp(rd.y, 0.0, 1.0);
+  vec3 sky = mix(vec3(0.025, 0.085, 0.14), vec3(0.012, 0.022, 0.065), smoothstep(0.0, 0.7, h));
+
+  // Crisp polar starfield
+  vec2 suv = rd.xy / (abs(rd.z) + 0.4) * 52.0;
+  float sc = hash21(floor(suv));
+  if (sc > 0.982 && rd.y > 0.03) {
+    float tw = 0.55 + 0.45 * sin(t * 2.8 + sc * 120.0);
+    sky += vec3(0.82, 0.94, 1.0) * smoothstep(0.982, 1.0, sc) * tw;
+  }
+
+  // Volumetric aurora ribbons
+  sky += auroraRibbon(rd, t, aud);
+
+  // Subtle icy horizon ridge
+  float az = atan(rd.x, max(rd.z, 0.05));
+  float ridge = 0.015 + 0.045 * abs(sin(az * 4.2 + ro.x * 0.18)) + 0.02 * cos(az * 11.0);
+  if (rd.y < ridge && rd.y > -0.02) {
+    sky = mix(sky, vec3(0.03, 0.075, 0.13), 0.85);
+  }
+
+  float hd = length(rd.xy - vec2(0.0, 0.06));
+  sky += vec3(0.12, 0.85, 0.72) * exp(-hd * 3.8) * (0.18 + aud * 0.35);
+
+  vec3 col = sky;
+
+  // Glacial Crystal Mirror Floor (y = -1.02)
+  if (rd.y < -0.004) {
+    float tf = (-1.02 - ro.y) / rd.y;
+    if (tf > 0.0 && tf < 48.0) {
+      vec3 fp = ro + rd * tf;
+      float fog = exp(-tf * 0.09);
+      float facet = fbm(fp.xz * 2.4);
+      vec3 rrd = normalize(vec3(rd.x + (facet - 0.5) * 0.03, abs(rd.y) + 0.02, rd.z));
+      vec3 refl = vec3(0.02, 0.07, 0.12) + auroraRibbon(rrd, t, aud) * 0.95;
+
+      float fresnel = 0.35 + 0.65 * pow(max(1.0 - abs(rd.y), 0.0001), 2.5);
+      vec3 ice = mix(vec3(0.02, 0.055, 0.095), refl, fresnel);
+      // Crystalline sanctuary floor ring
+      float rDist = length(fp.xz - vec2(0.0, 1.35));
+      float ring = exp(-abs(rDist - (0.9 + aud * 0.16)) * 16.0);
+      ice += vec3(0.28, 0.98, 0.82) * ring * (0.45 + aud * 0.55);
+      ice += vec3(0.22, 0.78, 0.95) * exp(-rDist * 1.1) * (0.16 + aud * 0.3);
+      col = mix(sky * 0.8, ice, fog);
+    }
+  }
+  return col;
+}
+
+/* ==========================================
+   SCENE 4: GOLDEN HOUR ATELIER (3D Gallery)
+   ========================================== */
+vec3 sceneSunset(vec3 ro, vec3 rd, float t, float aud) {
+  float h = clamp(rd.y * 0.5 + 0.5, 0.0, 1.0);
+  // Warm editorial terracotta / espresso / champagne backdrop
+  vec3 wall = mix(vec3(0.22, 0.11, 0.14), vec3(0.10, 0.06, 0.10), smoothstep(0.35, 0.95, h));
+  wall += vec3(0.95, 0.52, 0.28) * exp(-length(rd.xy - vec2(0.32, 0.22)) * 2.1) * 0.58;
+
+  // Curved gallery wall plaster texture & warm window gobo projection (plane z = 4.5)
+  if (rd.z > 0.05) {
+    float tz = (4.5 - ro.z) / rd.z;
+    vec3 wp = ro + rd * tz;
+    float plaster = (fbm(wp.xy * 1.8) - 0.5) * 0.04;
+    wall += plaster;
+
+    // Angled golden window light patches projected onto the back wall
+    vec2 goboUv = wp.xy + vec2(-0.55 - wp.y * 0.28 + sin(t * 0.15) * 0.08, -0.35);
+    float paneX = smoothstep(0.95, 0.72, abs(goboUv.x)) * (1.0 - smoothstep(0.06, 0.02, abs(goboUv.x)));
+    float paneY = smoothstep(1.15, 0.85, abs(goboUv.y)) * (1.0 - smoothstep(0.06, 0.02, abs(goboUv.y)));
+    float gobo = clamp(paneX * paneY, 0.0, 1.0);
+    wall += vec3(1.0, 0.70, 0.42) * gobo * 0.34;
+  }
+
+  // Diagonal volumetric sunbeams streaming from upper-right
+  float beam1 = exp(-pow((rd.x - 0.28 + rd.y * 0.52) * 3.4, 2.0)) * smoothstep(-0.2, 0.65, rd.y);
+  float beam2 = exp(-pow((rd.x + 0.06 + rd.y * 0.52) * 4.2, 2.0)) * smoothstep(-0.2, 0.65, rd.y);
+  wall += vec3(1.0, 0.74, 0.44) * (beam1 * 0.24 + beam2 * 0.14);
+
+  // Companion warm champagne aura
+  float hd = length(rd.xy - vec2(0.0, 0.05));
+  wall += vec3(1.0, 0.64, 0.36) * exp(-hd * 3.2) * (0.24 + aud * 0.42);
+
+  vec3 col = wall;
+
+  // Warm Satin Travertine / Oak 3D Studio Floor (y = -1.02)
+  if (rd.y < -0.004) {
+    float tf = (-1.02 - ro.y) / rd.y;
+    if (tf > 0.0 && tf < 40.0) {
+      vec3 fp = ro + rd * tf;
+      float fog = exp(-tf * 0.12);
+      float grain = fbm(vec2(fp.x * 1.4, fp.z * 3.8));
+      vec2 plank = abs(fract(fp.xz * vec2(1.2, 0.45)) - 0.5);
+      float seam = smoothstep(0.485, 0.498, plank.x);
+      vec3 floorCol = mix(vec3(0.14, 0.08, 0.08), vec3(0.24, 0.14, 0.12), grain);
+      floorCol *= (1.0 - seam * 0.25);
+
+      // Warm floor sunlight reflection + contact shadow
+      float sunPatch = exp(-pow((fp.x - 0.45 + fp.z * 0.18) * 0.7, 2.0)) * exp(-abs(fp.z - 2.0) * 0.35);
+      floorCol += vec3(1.0, 0.68, 0.38) * sunPatch * 0.34;
+
+      float fresnel = pow(max(1.0 - abs(rd.y), 0.0001), 3.0);
+      floorCol += vec3(0.85, 0.45, 0.28) * fresnel * 0.26;
+
+      float dc = length(fp.xz - vec2(0.0, 1.35));
+      floorCol *= (0.62 + 0.38 * smoothstep(0.18, 0.95, dc));
+      floorCol += vec3(1.0, 0.62, 0.34) * exp(-dc * 0.85) * (0.20 + aud * 0.42);
+      col = mix(wall * 0.78, floorCol, fog);
+    }
+  }
+  return col;
+}
+
+/* ==========================================
+   SCENE 5: OBSIDIAN HOLO STUDIO (Pro 3D)
+   ========================================== */
+vec3 sceneVoid(vec3 ro, vec3 rd, float t, float aud) {
+  float h = clamp(rd.y * 0.5 + 0.5, 0.0, 1.0);
+  vec3 col = mix(vec3(0.05, 0.06, 0.115), vec3(0.018, 0.022, 0.045), smoothstep(0.3, 0.95, h));
+
+  // Soft sculpted studio overhead spotlight
+  float spot = exp(-pow(rd.x * 2.4, 2.0)) * smoothstep(-0.2, 0.7, rd.y);
+  col += vec3(0.18, 0.24, 0.48) * spot * 0.35;
+
+  // Floating 3D Holographic Dual Ring Halo behind companion (plane z = 2.0)
+  if (rd.z > 0.05) {
+    float tz = (2.0 - ro.z) / rd.z;
+    vec3 rp = ro + rd * tz;
+    vec2 rxy = rp.xy - vec2(0.0, 0.18);
+    float rad = length(rxy);
+    float ang = atan(rxy.y, rxy.x);
+
+    float r1 = 1.18 + aud * 0.14;
+    float arc1 = 0.55 + 0.45 * sin(ang * 2.0 - t * 0.85);
+    float ring1 = exp(-abs(rad - r1) * 26.0) * arc1;
+
+    float r2 = 1.44 + aud * 0.09;
+    float arc2 = 0.45 + 0.55 * cos(ang * 3.0 + t * 0.55);
+    float ring2 = exp(-abs(rad - r2) * 32.0) * arc2;
+
+    col += mix(vec3(0.38, 0.44, 1.0), vec3(0.22, 0.82, 1.0), 0.5 + 0.5 * sin(ang + t * 0.6)) * ring1 * (0.68 + aud * 0.7);
+    col += vec3(0.65, 0.38, 1.0) * ring2 * (0.34 + aud * 0.45);
+    col += vec3(0.28, 0.34, 0.85) * exp(-rad * 1.4) * (0.20 + aud * 0.32);
+  }
+
+  // Satin Matte Reflective Studio Cyc Floor (y = -1.02)
+  if (rd.y < -0.004) {
+    float tf = (-1.02 - ro.y) / rd.y;
+    if (tf > 0.0 && tf < 42.0) {
+      vec3 fp = ro + rd * tf;
+      float fog = exp(-tf * 0.11);
+      vec3 fl = vec3(0.022, 0.026, 0.048);
+      float fresnel = pow(max(1.0 - abs(rd.y), 0.0001), 3.4);
+      fl += vec3(0.16, 0.22, 0.42) * fresnel * 0.38;
+
+      // Halo reflection & crisp floor ring
+      float dc = length(fp.xz - vec2(0.0, 1.4));
+      float floorHalo = exp(-abs(dc - (1.05 + aud * 0.14)) * 12.0);
+      fl += vec3(0.32, 0.68, 1.0) * floorHalo * (0.32 + aud * 0.48);
+      fl += vec3(0.38, 0.42, 0.95) * exp(-dc * 1.1) * (0.18 + aud * 0.3);
+      col = mix(col * 0.75, fl, fog);
+    }
+  }
+  return col;
+}
+
+vec3 evalScene(int id, vec3 ro, vec3 rd, float t, float aud) {
+  if (id == 0) return scenePenthouse(ro, rd, t, aud);
+  if (id == 1) return sceneSakura(ro, rd, t, aud);
+  if (id == 2) return sceneCyber(ro, rd, t, aud);
+  if (id == 3) return sceneAurora(ro, rd, t, aud);
+  if (id == 4) return sceneSunset(ro, rd, t, aud);
+  return sceneVoid(ro, rd, t, aud);
+}
+
+void main() {
+  vec2 uv = (gl_FragCoord.xy - 0.5 * uRes.xy) / min(uRes.x, uRes.y);
+
+  // True 3D camera origin with smooth parallax & subtle living breath
+  vec3 ro = vec3(
+    uCam.x * 0.58 + sin(uTime * 0.24) * 0.055,
+    0.16 + uCam.y * 0.26 + cos(uTime * 0.19) * 0.028,
+    -2.55
+  );
+  vec3 ta = vec3(uCam.x * 0.10, 0.06 + uCam.y * 0.06, 2.0);
+  vec3 ww = normalize(ta - ro);
+  vec3 uu = normalize(cross(ww, vec3(0.0, 1.0, 0.0)));
+  vec3 vv = cross(uu, ww);
+  vec3 rd = normalize(uv.x * uu + uv.y * vv + 1.36 * ww);
+
+  vec3 col;
+  if (uBlend >= 0.999 || uSceneA == uSceneB) {
+    col = evalScene(uSceneB, ro, rd, uTime, uAudio);
+  } else if (uBlend <= 0.001) {
+    col = evalScene(uSceneA, ro, rd, uTime, uAudio);
+  } else {
+    float k = uBlend * uBlend * (3.0 - 2.0 * uBlend);
+    col = mix(
+      evalScene(uSceneA, ro, rd, uTime, uAudio),
+      evalScene(uSceneB, ro, rd, uTime, uAudio),
+      k
+    );
+  }
+
+  // Filmic tone mapping
+  col = (col * (2.45 * col + 0.03)) / (col * (2.35 * col + 0.58) + 0.14);
+  col = clamp(col, 0.0, 1.0);
+
+  // Subtle edge vignette
+  vec2 vigUv = gl_FragCoord.xy / uRes.xy - 0.5;
+  float vig = 1.0 - dot(vigUv, vigUv) * 0.55;
+  col *= clamp(vig, 0.58, 1.0);
+
+  // Micro-dither to eliminate 8-bit banding
+  col += (hash21(gl_FragCoord.xy + fract(uTime) * 37.0) - 0.5) * 0.006;
+
+  fragColor = vec4(col, 1.0);
+}`;
+
+      let gl = null;
+      let glProg = null;
+      let uLocs = null;
+      let fallback2D = null;
+
+      function initWebGL() {
+        try {
+          gl = bgCanvas.getContext('webgl2', {
+            alpha: false,
+            antialias: false,
+            depth: false,
+            stencil: false,
+            powerPreference: 'high-performance',
+          });
+          if (!gl) return false;
+
+          const compile = (type, src) => {
+            const s = gl.createShader(type);
+            gl.shaderSource(s, src);
+            gl.compileShader(s);
+            if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+              console.warn('3D BG Shader compile warning:', gl.getShaderInfoLog(s));
+              gl.deleteShader(s);
+              return null;
+            }
+            return s;
+          };
+
+          const vs = compile(gl.VERTEX_SHADER, VERT_SRC);
+          const fs = compile(gl.FRAGMENT_SHADER, FRAG_SRC);
+          if (!vs || !fs) return false;
+
+          glProg = gl.createProgram();
+          gl.attachShader(glProg, vs);
+          gl.attachShader(glProg, fs);
+          gl.linkProgram(glProg);
+          if (!gl.getProgramParameter(glProg, gl.LINK_STATUS)) {
+            console.warn('3D BG Program link warning:', gl.getProgramInfoLog(glProg));
+            return false;
+          }
+
+          const vao = gl.createVertexArray();
+          gl.bindVertexArray(vao);
+          const buf = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+          const aPos = gl.getAttribLocation(glProg, 'aPos');
+          gl.enableVertexAttribArray(aPos);
+          gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+          gl.useProgram(glProg);
+          uLocs = {
+            uRes: gl.getUniformLocation(glProg, 'uRes'),
+            uTime: gl.getUniformLocation(glProg, 'uTime'),
+            uCam: gl.getUniformLocation(glProg, 'uCam'),
+            uAudio: gl.getUniformLocation(glProg, 'uAudio'),
+            uSceneA: gl.getUniformLocation(glProg, 'uSceneA'),
+            uSceneB: gl.getUniformLocation(glProg, 'uSceneB'),
+            uBlend: gl.getUniformLocation(glProg, 'uBlend'),
+          };
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      const hasWebGL = initWebGL();
+      if (!hasWebGL) {
+        fallback2D = bgCanvas.getContext('2d');
+      }
+
+      /* -------------------------
+         3D DEPTH-OF-FIELD PARTICLES
+         ------------------------- */
+      const ptCtx = ptCanvas.getContext('2d');
+      const PARTICLE_COUNT = window.innerWidth < 768 ? 36 : 56;
+      const particles = [];
+
+      function resetParticle(p, randomY = false) {
+        p.x = (Math.random() - 0.5) * 3.4;
+        p.y = randomY ? (Math.random() - 0.5) * 2.4 : -1.35;
+        p.z = 0.45 + Math.random() * 2.4; // depth (smaller = closer)
+        p.vx = (Math.random() - 0.5) * 0.08;
+        p.vy = 0.04 + Math.random() * 0.09;
+        p.size = 1.6 + Math.random() * 3.6;
+        p.phase = Math.random() * Math.PI * 2;
+        p.spin = (Math.random() - 0.5) * 2.4;
+        p.hueShift = Math.random();
+      }
+
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const p = {};
+        resetParticle(p, true);
+        particles.push(p);
+      }
+
+      function renderParticles(dt, t) {
+        const w = ptCanvas.width;
+        const h = ptCanvas.height;
+        ptCtx.clearRect(0, 0, w, h);
+        if (!prefs.particles) return;
+
+        const sid = state.sceneId;
+        const dpr = ptCanvas._dpr || 1;
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+        const focal = Math.min(w, h) * 0.85;
+        const energyBoost = 1 + (prefs.reactive ? state.audioSmooth * 1.15 : 0);
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          if (sid === 'sakura') {
+            // Drifting tumbling cherry blossom petals falling gently
+            p.x += (0.09 + Math.sin(t * 0.9 + p.phase) * 0.07) * dt * energyBoost;
+            p.y += (0.14 + p.size * 0.015) * dt;
+            if (p.y > 1.35 || p.x > 1.9) {
+              p.y = -1.35;
+              p.x = (Math.random() - 0.65) * 3.4;
+              p.z = 0.45 + Math.random() * 2.2;
+            }
+          } else if (sid === 'cyber') {
+            // Neon rain + rising data sparks
+            if (p.hueShift > 0.42) {
+              p.y += 1.45 * dt;
+              p.x -= 0.14 * dt;
+              if (p.y > 1.35) { p.y = -1.35; p.x = (Math.random() - 0.5) * 3.4; }
+            } else {
+              p.y -= 0.18 * dt * energyBoost;
+              p.x += Math.sin(t + p.phase) * 0.03 * dt;
+              if (p.y < -1.35) { p.y = 1.35; p.x = (Math.random() - 0.5) * 3.4; }
+            }
+          } else {
+            // Floating bokeh / dust motes / aurora crystal wisps
+            p.y -= p.vy * dt * energyBoost;
+            p.x += (p.vx + Math.sin(t * 0.6 + p.phase) * 0.04) * dt;
+            if (p.y < -1.35) {
+              p.y = 1.35;
+              p.x = (Math.random() - 0.5) * 3.4;
+              p.z = 0.45 + Math.random() * 2.4;
+            }
+          }
+
+          // Project 3D particle through same parallax camera
+          const px = p.x - state.camX * 0.52;
+          const py = p.y + state.camY * 0.28;
+          const scale = 1.0 / (p.z + 0.35);
+          const sx = cx + px * focal * scale;
+          const sy = cy + py * focal * scale;
+
+          if (sx < -40 || sx > w + 40 || sy < -40 || sy > h + 40) continue;
+
+          const rad = Math.max(1.2, p.size * scale * 1.45 * dpr);
+          const alpha = Math.min(0.85, (0.25 + 0.55 * scale) * (0.65 + 0.35 * Math.sin(t * 1.6 + p.phase)));
+
+          ptCtx.save();
+          ptCtx.translate(sx, sy);
+
+          if (sid === 'sakura') {
+            ptCtx.rotate(t * p.spin + p.phase);
+            const flip = 0.4 + 0.6 * Math.abs(Math.sin(t * 1.8 + p.phase));
+            ptCtx.scale(1, flip);
+            ptCtx.fillStyle = p.hueShift > 0.5
+              ? `rgba(255, 198, 220, ${alpha.toFixed(3)})`
+              : `rgba(255, 154, 192, ${alpha.toFixed(3)})`;
+            ptCtx.beginPath();
+            ptCtx.ellipse(0, 0, rad * 1.8, rad * 0.95, 0, 0, Math.PI * 2);
+            ptCtx.fill();
+          } else if (sid === 'cyber' && p.hueShift > 0.42) {
+            ptCtx.strokeStyle = p.hueShift > 0.72
+              ? `rgba(56, 228, 255, ${(alpha * 0.45).toFixed(3)})`
+              : `rgba(244, 114, 182, ${(alpha * 0.42).toFixed(3)})`;
+            ptCtx.lineWidth = Math.max(1, 0.9 * scale * dpr);
+            ptCtx.beginPath();
+            ptCtx.moveTo(0, 0);
+            ptCtx.lineTo(-2.5 * dpr, 16 * scale * dpr);
+            ptCtx.stroke();
+          } else {
+            let color = `rgba(196, 181, 253, ${alpha.toFixed(3)})`;
+            if (sid === 'penthouse') {
+              color = p.hueShift > 0.5
+                ? `rgba(249, 168, 212, ${alpha.toFixed(3)})`
+                : `rgba(167, 139, 250, ${alpha.toFixed(3)})`;
+            } else if (sid === 'cyber') {
+              color = p.hueShift > 0.5
+                ? `rgba(34, 211, 238, ${alpha.toFixed(3)})`
+                : `rgba(244, 114, 182, ${alpha.toFixed(3)})`;
+            } else if (sid === 'aurora') {
+              color = p.hueShift > 0.5
+                ? `rgba(110, 231, 183, ${alpha.toFixed(3)})`
+                : `rgba(125, 211, 252, ${alpha.toFixed(3)})`;
+            } else if (sid === 'sunset') {
+              color = `rgba(253, 211, 147, ${alpha.toFixed(3)})`;
+            } else if (sid === 'void') {
+              color = `rgba(165, 180, 252, ${(alpha * 0.8).toFixed(3)})`;
+            }
+
+            const g = ptCtx.createRadialGradient(0, 0, 0, 0, 0, rad * 2.3);
+            g.addColorStop(0, color);
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            ptCtx.fillStyle = g;
+            ptCtx.beginPath();
+            ptCtx.arc(0, 0, rad * 2.3, 0, Math.PI * 2);
+            ptCtx.fill();
+          }
+          ptCtx.restore();
+        }
+      }
+
+      /* -------------------------
+         FALLBACK 2D 3D-GRID BG
+         ------------------------- */
+      function renderFallback2D(t) {
+        if (!fallback2D) return;
+        const w = bgCanvas.width;
+        const h = bgCanvas.height;
+        const g = fallback2D.createRadialGradient(
+          w * (0.5 - state.camX * 0.08),
+          h * (0.38 - state.camY * 0.05),
+          20,
+          w * 0.5,
+          h * 0.5,
+          Math.max(w, h) * 0.78
+        );
+        const palettes = {
+          penthouse: ['#311b6e', '#11152c', '#060812'],
+          sakura:    ['#d95f8c', '#3d1e5c', '#120a24'],
+          cyber:     ['#086e8a', '#1d1246', '#050712'],
+          aurora:    ['#0e7a6b', '#0b2540', '#030712'],
+          sunset:    ['#c96a38', '#3c1824', '#13090f'],
+          void:      ['#262b5c', '#0e1120', '#05060b'],
+        };
+        const pal = palettes[state.sceneId] || palettes.penthouse;
+        g.addColorStop(0, pal[0]);
+        g.addColorStop(0.5, pal[1]);
+        g.addColorStop(1, pal[2]);
+        fallback2D.fillStyle = g;
+        fallback2D.fillRect(0, 0, w, h);
+      }
+
+      /* -------------------------
+         RESIZE & MAIN ANIM LOOP
+         ------------------------- */
+      function resizeCanvases() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const bgDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        const ptDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+
+        bgCanvas.width = Math.max(1, Math.round(w * bgDpr));
+        bgCanvas.height = Math.max(1, Math.round(h * bgDpr));
+        if (gl) gl.viewport(0, 0, bgCanvas.width, bgCanvas.height);
+
+        ptCanvas.width = Math.max(1, Math.round(w * ptDpr));
+        ptCanvas.height = Math.max(1, Math.round(h * ptDpr));
+        ptCanvas._dpr = ptDpr;
+      }
+
+      // Initialize avatar canvas backing size cleanly before module Player starts
+      (function primeAvatarCanvas() {
+        const rect = avatarCanvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (rect.width > 0 && rect.height > 0) {
+          avatarCanvas.width = Math.round(rect.width * dpr);
+          avatarCanvas.height = Math.round(rect.height * dpr);
+        }
+      })();
+
+      resizeCanvases();
+      window.addEventListener('resize', resizeCanvases, { passive: true });
+
+      // Smooth pointer / touch-drag 3D camera parallax
+      function updatePointerParallax(clientX, clientY) {
+        if (!prefs.parallax) return;
+        const nx = (clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+        const ny = -((clientY / Math.max(1, window.innerHeight)) * 2 - 1);
+        state.targetCamX = Math.max(-1, Math.min(1, nx));
+        state.targetCamY = Math.max(-1, Math.min(1, ny));
+      }
+
+      window.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'mouse') {
+          updatePointerParallax(e.clientX, e.clientY);
+        }
+      }, { passive: true });
+
+      let dragging = false;
+      avatarLayer.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        updatePointerParallax(e.clientX, e.clientY);
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (dragging && e.pointerType !== 'mouse') {
+          updatePointerParallax(e.clientX, e.clientY);
+        }
+      }, { passive: true });
+      window.addEventListener('pointerup', () => { dragging = false; });
+
+      document.addEventListener('visibilitychange', () => {
+        state.paused = document.hidden;
+      });
+
+      let lastTime = performance.now();
+      const startTime = lastTime;
+
+      function tick(now) {
+        requestAnimationFrame(tick);
+        if (state.paused) {
+          lastTime = now;
+          return;
+        }
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        const t = (now - startTime) / 1000;
+
+        // Smooth camera spring
+        const tx = prefs.parallax ? state.targetCamX : 0;
+        const ty = prefs.parallax ? state.targetCamY : 0;
+        state.camX += (tx - state.camX) * Math.min(1, dt * 4.2);
+        state.camY += (ty - state.camY) * Math.min(1, dt * 4.2);
+
+        // Smooth audio reactivity
+        const targetAud = prefs.reactive ? state.audioTarget : 0;
+        state.audioSmooth += (targetAud - state.audioSmooth) * Math.min(1, dt * 14);
+        state.audioTarget *= Math.pow(0.08, dt);
+
+        // Update scene crossfade
+        if (state.blend < 1.0) {
+          state.blend = Math.min(1.0, (now - state.blendStart) / 650);
+        }
+
+        // Render WebGL2 3D World
+        if (!state.customActive) {
+          if (gl && glProg && uLocs) {
+            gl.uniform2f(uLocs.uRes, bgCanvas.width, bgCanvas.height);
+            gl.uniform1f(uLocs.uTime, t);
+            gl.uniform2f(uLocs.uCam, state.camX, state.camY);
+            gl.uniform1f(uLocs.uAudio, state.audioSmooth);
+            gl.uniform1i(uLocs.uSceneA, state.sceneA);
+            gl.uniform1i(uLocs.uSceneB, state.sceneB);
+            gl.uniform1f(uLocs.uBlend, state.blend);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+          } else {
+            renderFallback2D(t);
+          }
+        } else {
+          // Subtle 3D parallax pan on custom photo
+          customLayer.style.transform = `translate3d(${(-state.camX * 18).toFixed(1)}px, ${(state.camY * 12).toFixed(1)}px, 0) scale(1.04)`;
+        }
+
+        // Subtle foreground avatar depth parallax + voice-reactive aura
+        if (prefs.parallax) {
+          avatarCanvas.style.transform = `translate3d(${(state.camX * 8).toFixed(1)}px, ${(-state.camY * 5).toFixed(1)}px, 0)`;
+        } else {
+          avatarCanvas.style.transform = 'none';
+        }
+
+        const auraScale = 1 + state.audioSmooth * 0.24 + Math.sin(t * 1.4) * 0.03;
+        const auraOp = 0.42 + state.audioSmooth * 0.46;
+        auraEl.style.transform = `translate(-50%, -50%) scale(${auraScale.toFixed(3)})`;
+        auraEl.style.opacity = auraOp.toFixed(3);
+
+        // Animate mini EQ bars in top HUD
+        if (state.audioSmooth > 0.03 || state.speaking) {
+          eqBars.classList.add('active');
+          const base = Math.max(0.18, state.audioSmooth);
+          for (let i = 0; i < eqBarEls.length; i++) {
+            const hPx = 4 + Math.round(Math.abs(Math.sin(t * 11 + i * 1.7)) * 10 * base);
+            eqBarEls[i].style.height = `${hPx}px`;
+          }
+        } else {
+          eqBars.classList.remove('active');
+          for (let i = 0; i < eqBarEls.length; i++) eqBarEls[i].style.height = '4px';
+        }
+
+        // Render 3D Depth Particles
+        renderParticles(dt, t);
+      }
+      requestAnimationFrame(tick);
+
+      /* -------------------------
+         SCENE & UI CONTROLS
+         ------------------------- */
+      const allSceneCards = Array.from(document.querySelectorAll('[data-scene-id]'));
+      const scenePopover = document.getElementById('scene-popover');
+      const btnScenePicker = document.getElementById('btn-scene-picker');
+      const btnClosePopover = document.getElementById('btn-close-popover');
+      const customInput = document.getElementById('custom-bg-input');
+      const btnCustomPop = document.getElementById('btn-custom-bg-pop');
+      const btnCustomDrawer = document.getElementById('btn-custom-bg-drawer');
+
+      const fxParallax = document.getElementById('fx-parallax');
+      const fxParticles = document.getElementById('fx-particles');
+      const swParallax = document.getElementById('sw-parallax');
+      const swParticles = document.getElementById('sw-particles');
+      const swReactive = document.getElementById('sw-reactive');
+
+      function syncFxUI() {
+        fxParallax.classList.toggle('active', prefs.parallax);
+        fxParticles.classList.toggle('active', prefs.particles);
+        swParallax.classList.toggle('on', prefs.parallax);
+        swParallax.setAttribute('aria-checked', String(prefs.parallax));
+        swParticles.classList.toggle('on', prefs.particles);
+        swParticles.setAttribute('aria-checked', String(prefs.particles));
+        swReactive.classList.toggle('on', prefs.reactive);
+        swReactive.setAttribute('aria-checked', String(prefs.reactive));
+      }
+
+      function setScene(id) {
+        const found = SCENES.find((s) => s.id === id);
+        if (!found) return;
+        state.customActive = false;
+        customLayer.classList.remove('active');
+        if (found.index !== state.sceneB) {
+          state.sceneA = state.sceneB;
+          state.sceneB = found.index;
+          state.blend = 0.0;
+          state.blendStart = performance.now();
+        }
+        state.sceneId = found.id;
+        prefs.scene = found.id;
+        savePrefs();
+
+        document.body.setAttribute('data-scene', found.id);
+        scenePillLabel.textContent = found.label;
+        allSceneCards.forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.sceneId === found.id);
+        });
+      }
+
+      allSceneCards.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setScene(btn.dataset.sceneId);
+        });
+      });
+
+      function triggerCustomUpload() { customInput.click(); }
+      btnCustomPop.addEventListener('click', triggerCustomUpload);
+      btnCustomDrawer.addEventListener('click', triggerCustomUpload);
+
+      customInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        customLayer.style.backgroundImage = `url("${url}")`;
+        customLayer.classList.add('active');
+        state.customActive = true;
+        scenePillLabel.textContent = 'Custom 3D';
+        allSceneCards.forEach((b) => b.classList.remove('active'));
+        closePopover();
+      });
+
+      function toggleParallax() { prefs.parallax = !prefs.parallax; savePrefs(); syncFxUI(); }
+      function toggleParticles() { prefs.particles = !prefs.particles; savePrefs(); syncFxUI(); }
+      function toggleReactive() { prefs.reactive = !prefs.reactive; savePrefs(); syncFxUI(); }
+
+      fxParallax.addEventListener('click', toggleParallax);
+      swParallax.addEventListener('click', toggleParallax);
+      fxParticles.addEventListener('click', toggleParticles);
+      swParticles.addEventListener('click', toggleParticles);
+      swReactive.addEventListener('click', toggleReactive);
+
+      function openPopover() {
+        scenePopover.classList.add('open');
+        btnScenePicker.setAttribute('aria-expanded', 'true');
+      }
+      function closePopover() {
+        scenePopover.classList.remove('open');
+        btnScenePicker.setAttribute('aria-expanded', 'false');
+      }
+
+      btnScenePicker.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (scenePopover.classList.contains('open')) closePopover();
+        else openPopover();
+      });
+      btnClosePopover.addEventListener('click', closePopover);
+      document.addEventListener('click', (e) => {
+        if (scenePopover.classList.contains('open') && !scenePopover.contains(e.target) && e.target !== btnScenePicker) {
+          closePopover();
+        }
+      });
+
+      /* -------------------------
+         STUDIO DRAWER & TABS
+         ------------------------- */
+      const drawer = document.getElementById('studio-drawer');
+      const backdrop = document.getElementById('drawer-backdrop');
+      const btnOpenDrawer = document.getElementById('btn-open-drawer');
+      const btnCloseDrawer = document.getElementById('btn-close-drawer');
+      const drawerTabs = Array.from(document.querySelectorAll('.drawer-tab'));
+      const tabPanes = {
+        connect: document.getElementById('tab-connect'),
+        worlds: document.getElementById('tab-worlds'),
+        studio: document.getElementById('tab-studio'),
+      };
+
+      function selectTab(tabName) {
+        drawerTabs.forEach((t) => {
+          const on = t.dataset.tab === tabName;
+          t.classList.toggle('active', on);
+          t.setAttribute('aria-selected', String(on));
+        });
+        Object.entries(tabPanes).forEach(([k, el]) => {
+          el.classList.toggle('active', k === tabName);
+        });
+      }
+
+      function openDrawer(tabName) {
+        closePopover();
+        if (tabName) selectTab(tabName);
+        drawer.classList.add('open');
+        backdrop.classList.add('open');
+      }
+
+      function closeDrawer() {
+        drawer.classList.remove('open');
+        backdrop.classList.remove('open');
+      }
+
+      drawerTabs.forEach((t) => t.addEventListener('click', () => selectTab(t.dataset.tab)));
+      btnOpenDrawer.addEventListener('click', () => openDrawer());
+      btnCloseDrawer.addEventListener('click', closeDrawer);
+      backdrop.addEventListener('click', closeDrawer);
+
+      // Show/Hide API Key eye button
+      const apiKeyEl = document.getElementById('api-key');
+      const btnToggleKey = document.getElementById('btn-toggle-key');
+      btnToggleKey.addEventListener('click', () => {
+        apiKeyEl.type = apiKeyEl.type === 'password' ? 'text' : 'password';
+      });
+
+      // Toast caption helper
+      const captionEl = document.getElementById('companion-caption');
+      let captionTimer = null;
+      function showCaption(text, ms = 3600) {
+        captionEl.textContent = text;
+        captionEl.classList.add('show');
+        clearTimeout(captionTimer);
+        captionTimer = setTimeout(() => captionEl.classList.remove('show'), ms);
+      }
+
+      // Keyboard shortcuts (ignore when typing in inputs)
+      window.addEventListener('keydown', (e) => {
+        const tag = document.activeElement?.tagName;
+        if (e.key === 'Escape') {
+          closePopover();
+          closeDrawer();
+          return;
+        }
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (e.key === 'b' || e.key === 'B') {
+          const curIdx = SCENES.findIndex((s) => s.id === state.sceneId);
+          const next = SCENES[(curIdx + 1) % SCENES.length];
+          setScene(next.id);
+          showCaption(`3D Scene: ${next.label}`, 1800);
+        } else if (e.key === 's' || e.key === 'S') {
+          if (drawer.classList.contains('open')) closeDrawer();
+          else openDrawer();
+        }
+      });
+
+      // Initialize saved scene & FX UI
+      setScene(state.sceneId);
+      syncFxUI();
+
+      // Expose clean bridge for the LivLiv + Gemini Live module script
+      window.__bgEngine = {
+        setScene,
+        setAudioEnergy(val) {
+          state.audioTarget = Math.max(state.audioTarget, Math.min(1, val || 0));
+        },
+        setSpeaking(isSpeaking) {
+          state.speaking = Boolean(isSpeaking);
+        },
+        openDrawer,
+        closeDrawer,
+        showCaption,
+      };
+    })();
+  </script>
+
+  <!-- =========================================================
+       ENGINE 2: GEMINI LIVE + LIVLIV AVATAR LIP-SYNC MODULE
+       ========================================================= -->
   <script type="module">
     import { Player } from 'https://esm.sh/@livliv-dev/player';
     import {
@@ -753,6 +2987,8 @@
       k01: 'https://livliv-dev.github.io/player/characters/k01.livliv',
     };
 
+    const bg = window.__bgEngine;
+
     const canvas = document.getElementById('avatar-canvas');
     const statusEl = document.getElementById('status');
     const statusDot = document.getElementById('status-dot');
@@ -761,8 +2997,11 @@
     const quotaWarningEl = document.getElementById('quota-warning');
     const promptInput = document.getElementById('prompt-input');
     const btnConnect = document.getElementById('btn-connect');
+    const btnQuickConnect = document.getElementById('btn-quick-connect');
+    const quickConnectLabel = document.getElementById('quick-connect-label');
     const btnSend = document.getElementById('btn-send');
     const btnTalkGemini = document.getElementById('btn-talk-gemini');
+    const talkLabelEl = btnTalkGemini.querySelector('.talk-label');
     const btnSim = document.getElementById('btn-sim');
     const btnInterrupt = document.getElementById('btn-interrupt');
     const btnMic = document.getElementById('btn-mic');
@@ -776,11 +3015,24 @@
     function setStatus(text, mode = 'ready') {
       statusEl.textContent = text;
       statusDot.className = `dot ${mode}`;
+      bg?.setSpeaking(mode === 'speaking');
     }
 
     function log(msg) {
       const ts = new Date().toLocaleTimeString();
       logEl.textContent = `[${ts}] ${msg}\n` + logEl.textContent;
+    }
+
+    function syncQuickConnectUI(connected) {
+      if (connected) {
+        btnQuickConnect.classList.remove('accent-pill');
+        btnQuickConnect.classList.add('live-active');
+        if (quickConnectLabel) quickConnectLabel.textContent = 'Live';
+      } else {
+        btnQuickConnect.classList.remove('live-active');
+        btnQuickConnect.classList.add('accent-pill');
+        if (quickConnectLabel) quickConnectLabel.textContent = 'Go Live';
+      }
     }
 
     btnCopyInstall.addEventListener('click', async () => {
@@ -801,6 +3053,10 @@
       const vowel = Math.max(-1, Math.min(1, ((weights.viseme_E || 0) - (weights.viseme_O || 0)) * 2));
       vowelThumb.style.left = `${((vowel + 1) / 2) * 100}%`;
       vowelVal.textContent = `Vowel: ${vowel >= 0 ? '+' : ''}${vowel.toFixed(2)}`;
+
+      // Drive voice-reactive 3D environment lighting & aura
+      const energy = Math.min(1, Math.max(weights.mouthOpen || 0, weights.jawOpen || 0, (weights.viseme_aa || 0) * 1.1));
+      bg?.setAudioEnergy(energy);
     }
 
     // 1. LivLiv WebGL2 Player + 1-line lip-sync driver
@@ -817,22 +3073,26 @@
       },
       onStateChange(state, detail) {
         if (state === 'connecting') {
-          setStatus('Connecting to Gemini Live…', '');
+          setStatus('Connecting…', '');
         } else if (state === 'connected') {
-          setStatus('Gemini Live Connected', 'ready');
+          setStatus('Gemini Live', 'ready');
           btnConnect.textContent = 'Disconnect Gemini Live';
           btnConnect.classList.add('connected');
+          syncQuickConnectUI(true);
           btnSend.disabled = false;
           btnTalkGemini.disabled = false;
+          bg?.closeDrawer();
+          bg?.showCaption('Gemini Live connected — tap Talk or send a message!');
         } else if (state === 'speaking') {
-          setStatus('Speaking (Gemini Live)', 'speaking');
+          setStatus('Speaking…', 'speaking');
         } else if (state === 'listening') {
-          setStatus('Listening (Live Mic)', 'speaking');
+          setStatus('Listening…', 'speaking');
         } else if (state === 'interrupted') {
-          setStatus('Interrupted (barge-in)', 'ready');
+          setStatus('Interrupted', 'ready');
         } else if (state === 'error') {
           quotaWarningEl.style.display = 'block';
           setStatus('Connection failed', 'error');
+          bg?.openDrawer('connect');
           apiKeyInput.focus();
         } else if (state === 'closed' || state === 'idle') {
           if (
@@ -841,13 +3101,15 @@
             (detail.code === 1008 || detail.code === 1011 || /quota|key|exceeded|denied|limit|expired/i.test(detail.reason || ''))
           ) {
             quotaWarningEl.style.display = 'block';
+            bg?.openDrawer('connect');
             apiKeyInput.focus();
           }
           btnConnect.textContent = '⚡ Connect Gemini Live';
           btnConnect.classList.remove('connected');
+          syncQuickConnectUI(false);
           btnSend.disabled = true;
           btnTalkGemini.disabled = true;
-          btnTalkGemini.textContent = '🎙️ Talk';
+          if (talkLabelEl) talkLabelEl.textContent = 'Talk';
           btnTalkGemini.classList.remove('btn-mic-active');
           setStatus(`Ready · ${charSelect.options[charSelect.selectedIndex].text}`, 'ready');
         }
@@ -865,17 +3127,20 @@
       bridge,
       audioPlayer,
       getMouthState: () => livliv.getState(),
+      setBackground: (id) => bg?.setScene(id),
     };
 
-    btnConnect.addEventListener('click', async () => {
+    async function handleConnectToggle() {
       if (assistant.isConnected()) {
         await assistant.disconnect();
         log('Disconnected from Gemini Live');
+        bg?.showCaption('Disconnected from Gemini Live');
         return;
       }
       const userKey = apiKeyInput.value.trim();
       if (!userKey) {
         quotaWarningEl.style.display = 'block';
+        bg?.openDrawer('connect');
         apiKeyInput.focus();
         log('Paste your free Gemini API key from aistudio.google.com/apikey first.');
         return;
@@ -884,20 +3149,37 @@
       log('Connecting to Gemini Live…');
       try {
         await assistant.connect(userKey);
-        log('Gemini Live connected! Send a prompt or click 🎙️ Talk.');
+        log('Gemini Live connected! Send a prompt or click Talk.');
       } catch (err) {
         quotaWarningEl.style.display = 'block';
+        bg?.openDrawer('connect');
         apiKeyInput.focus();
         log(`Connection failed: ${err.message}`);
+      }
+    }
+
+    btnConnect.addEventListener('click', handleConnectToggle);
+    btnQuickConnect.addEventListener('click', () => {
+      if (assistant.isConnected() || apiKeyInput.value.trim()) {
+        handleConnectToggle();
+      } else {
+        bg?.openDrawer('connect');
+        setTimeout(() => apiKeyInput.focus(), 220);
       }
     });
 
     function sendGeminiPrompt() {
-      if (!assistant.isConnected()) return;
+      if (!assistant.isConnected()) {
+        bg?.openDrawer('connect');
+        bg?.showCaption('Connect your free Gemini key or tap Demo Voice to preview!');
+        setTimeout(() => apiKeyInput.focus(), 220);
+        return;
+      }
       const text = promptInput.value.trim();
       if (!text) return;
       assistant.sendText(text);
       setStatus('Thinking…', '');
+      bg?.showCaption(`You: ${text}`);
       log(`You: ${text}`);
     }
 
@@ -906,19 +3188,33 @@
       if (e.key === 'Enter') sendGeminiPrompt();
     });
 
+    // Quick prompt chips
+    document.querySelectorAll('.prompt-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const text = chip.dataset.prompt || '';
+        promptInput.value = text;
+        if (assistant.isConnected()) {
+          sendGeminiPrompt();
+        } else {
+          bg?.showCaption('Prompt ready — connect Gemini Live or tap Demo Voice!');
+        }
+      });
+    });
+
     btnTalkGemini.addEventListener('click', async () => {
       if (assistant.isMicActive()) {
         assistant.stopMic();
-        btnTalkGemini.textContent = '🎙️ Talk';
+        if (talkLabelEl) talkLabelEl.textContent = 'Talk';
         btnTalkGemini.classList.remove('btn-mic-active');
-        setStatus('Gemini Live Connected', 'ready');
+        setStatus('Gemini Live', 'ready');
         log('Stopped Gemini Live mic');
         return;
       }
       try {
         await assistant.startMic();
-        btnTalkGemini.textContent = '⏹ Mute';
+        if (talkLabelEl) talkLabelEl.textContent = 'Mute';
         btnTalkGemini.classList.add('btn-mic-active');
+        bg?.showCaption('Listening live — speak naturally!');
         log('Mic streaming 16kHz PCM16 → Gemini Live!');
       } catch (err) {
         log(`Mic error: ${err.message}`);
@@ -933,7 +3229,7 @@
       await player.load(url);
       setStatus(
         assistant.isConnected()
-          ? 'Gemini Live Connected'
+          ? 'Gemini Live'
           : `Ready · ${charSelect.options[charSelect.selectedIndex].text}`,
         'ready'
       );
@@ -961,7 +3257,6 @@
       if (view.byteLength < 44) {
         throw new Error('Invalid WAV file');
       }
-      // Locate the 'data' subchunk safely
       let offset = 12;
       while (offset + 8 <= view.byteLength) {
         const id = String.fromCharCode(
@@ -1007,12 +3302,12 @@
     btnSim.addEventListener('click', async () => {
       audioPlayer.ensureContext();
       audioPlayer.interrupt();
-      setStatus('Playing Gemini Voice Demo…', 'speaking');
+      setStatus('Playing Voice Demo…', 'speaking');
+      bg?.showCaption('Playing 24 kHz PCM16 voice lip-sync demo…');
 
       try {
         const pcmBytes = await loadDemoVoicePcm();
         log(`Playing recorded Gemini Live voice (${(pcmBytes.byteLength / (24000 * 2)).toFixed(1)}s, 24 kHz PCM16)`);
-        // Stream in 240 ms chunks just like live Gemini WebSocket frames
         const chunkBytes = 24000 * 2 * 0.24;
         for (let offset = 0; offset < pcmBytes.byteLength; offset += chunkBytes) {
           audioPlayer.pushPcm16(pcmBytes.subarray(offset, offset + chunkBytes));
@@ -1032,7 +3327,7 @@
       audioPlayer.endTurn(() => {
         setStatus(
           assistant.isConnected()
-            ? 'Gemini Live Connected'
+            ? 'Gemini Live'
             : `Ready · ${charSelect.options[charSelect.selectedIndex].text}`,
           'ready'
         );
@@ -1042,11 +3337,14 @@
 
     btnInterrupt.addEventListener('click', () => {
       assistant.interrupt();
+      bg?.showCaption('Interrupted speech');
       log('User barge-in → assistant.interrupt()');
     });
 
     let localMicStream = null;
     let localMicProcessor = null;
+    const micBtnSpan = btnMic.querySelector('span');
+
     btnMic.addEventListener('click', async () => {
       if (localMicStream) {
         localMicProcessor?.disconnect();
@@ -1054,7 +3352,7 @@
         localMicStream = null;
         localMicProcessor = null;
         bridge.endTurn();
-        btnMic.textContent = '🎙️ Local Mic';
+        if (micBtnSpan) micBtnSpan.textContent = 'Local Mic';
         btnMic.classList.remove('btn-mic-active');
         setStatus(`Ready · ${charSelect.options[charSelect.selectedIndex].text}`, 'ready');
         log('Stopped local mic');
@@ -1077,9 +3375,10 @@
         };
         source.connect(localMicProcessor);
         localMicProcessor.connect(ctx.destination);
-        btnMic.textContent = '⏹ Stop Mic';
+        if (micBtnSpan) micBtnSpan.textContent = 'Stop Mic';
         btnMic.classList.add('btn-mic-active');
         setStatus('Local Mic Active', 'speaking');
+        bg?.showCaption('Local microphone active — speak to drive lip-sync!');
         log('Local mic → PCM16 → GeminiLiveLipSyncBridge');
       } catch (err) {
         log(`Mic error: ${err.message}`);

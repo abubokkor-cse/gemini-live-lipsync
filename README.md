@@ -9,6 +9,27 @@ Build a **real-time talking AI voice assistant with a 2.5D / 3D lip-synced avata
 
 Extracted from [EduMind-AI-Virtual-Teacher](https://github.com/abubokkor-cse/EduMind-AI-Virtual-Teacher).
 
+<p align="center">
+  <a href="https://abubokkor-cse.github.io/gemini-live-lipsync/examples/livliv-demo.html">
+    <img src="https://raw.githubusercontent.com/abubokkor-cse/gemini-live-lipsync/main/docs/screenshots/desktop-interface.png" alt="gemini-live-lipsync Live Demo — Desktop Interface" width="100%" />
+  </a>
+</p>
+
+<table>
+  <tr>
+    <td width="68%" align="center">
+      <img src="https://raw.githubusercontent.com/abubokkor-cse/gemini-live-lipsync/main/docs/screenshots/api-key-setup.png" alt="Browser-direct Gemini Live API setup drawer" width="100%" />
+      <br /><sub><b>Browser-Direct Gemini Live Setup</b> — paste a free Google AI Studio key or preview instantly in No-Key Mode</sub>
+    </td>
+    <td width="32%" align="center">
+      <img src="https://raw.githubusercontent.com/abubokkor-cse/gemini-live-lipsync/main/docs/screenshots/mobile-interface.png" alt="Responsive Mobile Interface" width="220" />
+      <br /><sub><b>Responsive Mobile UI</b> — touch-ready companion dock &amp; live mic</sub>
+    </td>
+  </tr>
+</table>
+
+👉 **[Try the Live Browser Demo](https://abubokkor-cse.github.io/gemini-live-lipsync/examples/livliv-demo.html)** · **[Use Starter Template (`examples/livliv-demo.html`)](examples/livliv-demo.html)**
+
 ## Why `gemini-live-lipsync`?
 
 Most real-time AI avatar stacks require extra cloud streaming or video-avatar platforms on top of your LLM API — adding monthly plans, per-minute fees, concurrency caps, and extra server-side latency:

@@ -1,6 +1,8 @@
 # gemini-live-lipsync
 
 [![npm version](https://img.shields.io/npm/v/gemini-live-lipsync)](https://www.npmjs.com/package/gemini-live-lipsync)
+[![npm monthly downloads](https://img.shields.io/npm/dm/gemini-live-lipsync)](https://www.npmjs.com/package/gemini-live-lipsync)
+[![npm total downloads](https://img.shields.io/npm/dt/gemini-live-lipsync?label=total%20downloads)](https://www.npmjs.com/package/gemini-live-lipsync)
 [![license](https://img.shields.io/npm/l/gemini-live-lipsync)](https://github.com/abubokkor-cse/gemini-live-lipsync/blob/main/LICENSE)
 [![zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)](https://www.npmjs.com/package/gemini-live-lipsync)
 [![live demo](https://img.shields.io/badge/demo-try%20live-6366f1)](https://abubokkor-cse.github.io/gemini-live-lipsync/examples/livliv-demo.html)
